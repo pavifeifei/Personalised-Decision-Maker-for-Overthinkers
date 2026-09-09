@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personality Quiz — Decision Maker</title>
+  <link rel="stylesheet" href="../css/theme.css" />
+  <link rel="stylesheet" href="../css/shared.css" />
+  <style>
+    .quiz-wrapper {
+      width: 100%;
+      max-width: 580px;
+      padding: 2rem 1.5rem 4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      animation: fadeIn 0.35s ease both;
+    }
+
+    /* Progress bar */
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+    }
+    .progress-track {
+      height: 5px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      border-radius: 3px;
+      transition: width 0.4s ease;
+    }
+
+    /* Question card */
+    .question-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      animation: fadeIn 0.3s ease both;
+    }
+
+    .question-num {
+      font-size: 0.72rem;
+      color: var(--accent);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .question-text {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .option-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.8rem 1rem;
+      text-align: left;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all var(--transition);
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .option-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+      background: rgba(129,140,248,0.06);
+      transform: translateX(4px);
+    }
+    .option-btn.selected {
+      border-color: var(--accent);
+      background: rgba(129,140,248,0.1);
+      color: var(--text);
+    }
+    .option-btn.selected .opt-dot {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .opt-dot {
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      flex-shrink: 0;
+      transition: all var(--transition);
+    }
+
+    /* Nav buttons */
+    .quiz-nav {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    /* Result card */
+    .result-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(129,140,248,0.3);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      animation: fadeIn 0.4s ease both;
+    }
+
+    .result-emoji { font-size: 3rem; }
+    .result-type  { font-size: 1.4rem; font-weight: 800; color: var(--text); }
+    .result-desc  { font-size: 0.9rem; color: var(--text-muted); line-height: 1.7; max-width: 400px; margin: 0 auto; }
+
+    .trait-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      text-align: left;
+      margin-top: 0.5rem;
+    }
+    .trait-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .trait-name { width: 90px; flex-shrink: 0; }
+    .trait-track { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .trait-fill  { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 3px; transition: width 0.6s ease; }
+    .trait-pct   { width: 32px; text-align: right; flex-shrink: 0; }
+  </style>
+</head>
+<body class="page">
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Nav -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="../index.html" class="nav-logo">🤔 Decision Maker</a>
+      <div class="nav-links">
+        <a href="../index.html"  class="nav-link">Home</a>
+        <a href="articles.html" class="nav-link">Articles</a>
+        <a href="about.html"    class="nav-link">About</a>
+        <button class="nav-link" id="logoutBtn" style="display:none">Log out</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="quiz-wrapper">
+
+    <div>
+      <h1 style="font-size:1.5rem;font-weight:800;letter-spacing:-0.02em">Personality Quiz <span class="grad">✨</span></h1>
+      <p style="color:var(--text-muted);font-size:0.88rem;margin-top:0.35rem">5 questions · 2 minutes · Personalizes every decision</p>
+    </div>
+
+    <!-- Progress -->
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-label">
+        <span id="progressText">Question 1 of 5</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- Question card -->
+    <div class="question-card" id="questionCard">
+      <div class="question-num" id="questionNum">Question 1</div>
+      <div class="question-text" id="questionText"></div>
+      <div class="options" id="optionsContainer"></div>
+      <div class="quiz-nav">
+        <button class="btn-secondary" id="prevBtn" style="display:none">← Back</button>
+        <button class="btn-primary"   id="nextBtn" style="flex:1">Next →</button>
+      </div>
+      <div class="error-msg" id="quizError" role="alert"></div>
+    </div>
+
+    <!-- Result (hidden until done) -->
+    <div class="result-card" id="resultCard" style="display:none">
+      <div class="result-emoji" id="resultEmoji"></div>
+      <div class="result-type"  id="resultType"></div>
+      <div class="result-desc"  id="resultDesc"></div>
+      <div class="trait-bars"   id="traitBars"></div>
+      <a href="app.html" class="btn-primary" style="margin-top:0.5rem">Start Deciding →</a>
+      <button class="btn-secondary" id="retakeBtn" style="margin-top:0.25rem">Retake Quiz</button>
+    </div>
+
+  </div>
+
+  <footer class="footer">
+    🤔 Decision Maker for Overthinkers · Built by Pavithra S · B.E. CSE
+  </footer>
+
+  <script src="../js/auth.js"></script>
+  <script src="../js/genz.js"></script>
+  <script>
+    initThemeToggle();
+
+    // Show logout if logged in
+    const session = getSession();
+    if (session) {
+      const lb = document.getElementById('logoutBtn');
+      lb.style.display = 'inline';
+      lb.textContent = 'Log out (' + session.username + ')';
+      lb.addEventListener('click', logout);
+    }
+
+    // ── Quiz data ─────────────────────────────────────────────────────────────
+    // Each option adds weights to: ambitious, chill, disciplined, creative, balanced
+    const QUESTIONS = [
+      {
+        text: "It's Sunday afternoon and you have no plans. What do you actually end up doing?",
+        options: [
+          { text: '📚 Work on something productive — a project, skill, or goal', weights: { ambitious: 3, disciplined: 2 } },
+          { text: '🛋️ Fully relax — watch something, nap, do absolutely nothing', weights: { chill: 3, balanced: 1 } },
+          { text: '🎨 Create something — draw, write, make music, explore an idea', weights: { creative: 3, balanced: 1 } },
+          { text: '📋 Plan and organise — prep for the week, clean, sort things out', weights: { disciplined: 3, ambitious: 1 } },
+        ]
+      },
+      {
+        text: "You have a big decision to make. What's your first instinct?",
+        options: [
+          { text: '📊 Make a pros and cons list and analyse everything logically', weights: { disciplined: 3, balanced: 2 } },
+          { text: '💭 Go with my gut — I usually just know', weights: { chill: 2, creative: 2 } },
+          { text: '🚀 Ask: which option moves me closer to my goals?', weights: { ambitious: 3, disciplined: 1 } },
+          { text: '⚖️ Sleep on it and see how I feel in the morning', weights: { balanced: 3, chill: 1 } },
+        ]
+      },
+      {
+        text: "When you're stressed, what do you usually do?",
+        options: [
+          { text: '🏃 Channel it into action — work harder, exercise, stay busy', weights: { ambitious: 2, disciplined: 2 } },
+          { text: '😌 Decompress — music, food, sleep, or just doing nothing', weights: { chill: 3, balanced: 1 } },
+          { text: '🎨 Express it creatively — journal, draw, vent through art', weights: { creative: 3, balanced: 1 } },
+          { text: '🤝 Talk it through with someone I trust', weights: { balanced: 2, chill: 2 } },
+        ]
+      },
+      {
+        text: "Someone tells you to 'just relax, stop overthinking it.' Your reaction?",
+        options: [
+          { text: '😤 Frustrated — there\'s always more to think about and do', weights: { ambitious: 3, disciplined: 1 } },
+          { text: '😌 Relieved — honestly, that\'s exactly what I needed to hear', weights: { chill: 3, balanced: 1 } },
+          { text: '🤔 Conflicted — I know they\'re right but I can\'t help it', weights: { balanced: 2, creative: 2 } },
+          { text: '🎨 Inspired — free time actually sparks my best ideas', weights: { creative: 3, chill: 1 } },
+        ]
+      },
+      {
+        text: "What does your ideal version of a 'good day' look like?",
+        options: [
+          { text: '✅ I crushed my to-do list and made real progress on my goals', weights: { disciplined: 3, ambitious: 2 } },
+          { text: '😊 I felt good, rested, and didn\'t stress about anything', weights: { chill: 3, balanced: 1 } },
+          { text: '💡 I had a creative breakthrough or learned something new', weights: { creative: 3, balanced: 1 } },
+          { text: '🔄 I made steady progress without burning out', weights: { balanced: 3, disciplined: 1 } },
+        ]
+      }
+    ];
+
+    // Personality types derived from dominant trait
+    const PERSONALITY_TYPES = {
+      ambitious: {
+        emoji: '🚀',
+        label: 'The Locked-In Grinder',
+        desc: 'You\'re goal-oriented, driven, and always thinking about the next move. You prefer productive choices and tend to push through discomfort to get results. Your biggest challenge? Knowing when to rest.'
+      },
+      chill: {
+        emoji: '🌊',
+        label: 'The Soft Overthinker',
+        desc: 'You value peace, comfort, and emotional wellbeing. You overthink, but gently — you\'re not trying to conquer the world, just find your place in it. Your strength is self-awareness.'
+      },
+      disciplined: {
+        emoji: '🎯',
+        label: 'The Rational Analyzer',
+        desc: 'You\'re structured, methodical, and prefer logic over impulse. You make decisions carefully and stick to them. Your challenge is learning to trust your gut when the data isn\'t clear.'
+      },
+      creative: {
+        emoji: '🎨',
+        label: 'The Chaos Thinker',
+        desc: 'You think in possibilities, not rules. You\'re imaginative, flexible, and often see angles others miss. Your challenge is committing to one path when every option looks interesting.'
+      },
+      balanced: {
+        emoji: '⚖️',
+        label: 'The Calm Strategist',
+        desc: 'You\'re the rare person who can hold two opposing ideas at once. You weigh both sides, consider feelings and facts, and usually land on a thoughtful middle ground. People trust your judgment.'
+      }
+    };
+
+    // ── Quiz state ────────────────────────────────────────────────────────────
+    let currentQ   = 0;
+    let answers    = new Array(QUESTIONS.length).fill(null); // selected option index per question
+    let weights    = { ambitious: 0, chill: 0, disciplined: 0, creative: 0, balanced: 0 };
+
+    function renderQuestion() {
+      const q = QUESTIONS[currentQ];
+      document.getElementById('questionNum').textContent  = `Question ${currentQ + 1}`;
+      document.getElementById('questionText').textContent = q.text;
+      document.getElementById('quizError').classList.remove('visible');
+
+      // Progress
+      const pct = Math.round((currentQ / QUESTIONS.length) * 100);
+      document.getElementById('progressFill').style.width = pct + '%';
+      document.getElementById('progressText').textContent = `Question ${currentQ + 1} of ${QUESTIONS.length}`;
+      document.getElementById('progressPct').textContent  = pct + '%';
+
+      // Options
+      const container = document.getElementById('optionsContainer');
+      container.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn' + (answers[currentQ] === i ? ' selected' : '');
+        btn.innerHTML = `<span class="opt-dot"></span>${opt.text}`;
+        btn.addEventListener('click', () => {
+          answers[currentQ] = i;
+          container.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          btn.querySelector('.opt-dot').style.background = 'var(--accent)';
+        });
+        container.appendChild(btn);
+      });
+
+      // Nav buttons
+      document.getElementById('prevBtn').style.display = currentQ > 0 ? 'block' : 'none';
+      document.getElementById('nextBtn').textContent   = currentQ === QUESTIONS.length - 1 ? 'See My Result →' : 'Next →';
+    }
+
+    function calcWeights() {
+      const w = { ambitious: 0, chill: 0, disciplined: 0, creative: 0, balanced: 0 };
+      answers.forEach((ansIdx, qi) => {
+        if (ansIdx === null) return;
+        const optWeights = QUESTIONS[qi].options[ansIdx].weights;
+        for (const [k, v] of Object.entries(optWeights)) w[k] = (w[k] || 0) + v;
+      });
+      return w;
+    }
+
+    function showResult() {
+      const w     = calcWeights();
+      const total = Object.values(w).reduce((s, v) => s + v, 0) || 1;
+      const top   = Object.entries(w).sort((a, b) => b[1] - a[1])[0][0];
+      const type  = PERSONALITY_TYPES[top];
+
+      document.getElementById('resultEmoji').textContent = type.emoji;
+      document.getElementById('resultType').textContent  = type.label;
+      document.getElementById('resultDesc').textContent  = type.desc;
+
+      // Trait bars
+      const barsEl = document.getElementById('traitBars');
+      barsEl.innerHTML = '';
+      const traits = Object.entries(w).sort((a, b) => b[1] - a[1]);
+      traits.forEach(([trait, val]) => {
+        const pct = Math.round((val / total) * 100);
+        const emoji = { ambitious:'🚀', chill:'🌊', disciplined:'🎯', creative:'🎨', balanced:'⚖️' }[trait];
+        const row = document.createElement('div');
+        row.className = 'trait-row';
+        row.innerHTML = `
+          <span class="trait-name">${emoji} ${trait}</span>
+          <div class="trait-track"><div class="trait-fill" style="width:0%" data-pct="${pct}"></div></div>
+          <span class="trait-pct">${pct}%</span>`;
+        barsEl.appendChild(row);
+      });
+
+      // Animate bars after render
+      requestAnimationFrame(() => {
+        barsEl.querySelectorAll('.trait-fill').forEach(el => {
+          el.style.width = el.dataset.pct + '%';
+        });
+      });
+
+      // Save to localStorage
+      const profileData = {
+        personality: top,
+        personalityLabel: type.emoji + ' ' + type.label,
+        quizWeights: w,
+        quizAnswers: answers,
+        name: session?.username || 'Guest'
+      };
+      localStorage.setItem('dm_profile', JSON.stringify(profileData));
+
+      // Hide question, show result
+      document.getElementById('questionCard').style.display  = 'none';
+      document.getElementById('progressWrap').style.display  = 'none';
+      document.getElementById('resultCard').style.display    = 'flex';
+    }
+
+    // ── Event handlers ────────────────────────────────────────────────────────
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      if (answers[currentQ] === null) {
+        const errEl = document.getElementById('quizError');
+        errEl.textContent = 'Please select an option to continue.';
+        errEl.classList.add('visible');
+        return;
+      }
+      if (currentQ < QUESTIONS.length - 1) {
+        currentQ++;
+        renderQuestion();
+      } else {
+        showResult();
+      }
+    });
+
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      if (currentQ > 0) { currentQ--; renderQuestion(); }
+    });
+
+    document.getElementById('retakeBtn').addEventListener('click', () => {
+      currentQ = 0;
+      answers  = new Array(QUESTIONS.length).fill(null);
+      document.getElementById('resultCard').style.display   = 'none';
+      document.getElementById('questionCard').style.display = 'flex';
+      document.getElementById('progressWrap').style.display = 'flex';
+      renderQuestion();
+    });
+
+    // ── Init ──────────────────────────────────────────────────────────────────
+    // Check if quiz already done — skip to result or let them retake
+    const existingProfile = JSON.parse(localStorage.getItem('dm_profile') || 'null');
+    if (existingProfile?.personality) {
+      // Show a "you've already done this" option
+      const banner = document.createElement('div');
+      banner.style.cssText = 'background:rgba(129,140,248,0.08);border:1px solid rgba(129,140,248,0.2);border-radius:12px;padding:0.85rem 1rem;font-size:0.85rem;color:var(--text-muted);display:flex;justify-content:space-between;align-items:center;gap:1rem';
+      banner.innerHTML = `<span>You're already a <strong style="color:var(--accent)">${existingProfile.personalityLabel}</strong></span><a href="app.html" style="color:var(--accent);font-weight:600;text-decoration:none;white-space:nowrap">Skip to app →</a>`;
+      document.querySelector('.quiz-wrapper').insertBefore(banner, document.getElementById('progressWrap'));
+    }
+
+    renderQuestion();
+  </script>
+</body>
+</html>

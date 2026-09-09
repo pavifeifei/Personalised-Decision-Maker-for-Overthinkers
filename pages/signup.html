@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign Up — Decision Maker</title>
+  <link rel="stylesheet" href="../css/theme.css" />
+  <link rel="stylesheet" href="../css/auth.css" />
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+  <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">☀️</button>
+
+  <div class="auth-page">
+    <div class="auth-logo">
+      <div class="logo-title">🤔 Decision Maker</div>
+      <div class="logo-tag">Join the overthinkers club ✨</div>
+    </div>
+
+    <div class="auth-card">
+      <h2>Create account ✨</h2>
+      <p class="auth-sub">Takes 30 seconds. No credit card. No nonsense.</p>
+
+      <div class="field">
+        <label for="signupEmail">Email</label>
+        <input type="email" id="signupEmail" placeholder="you@example.com" autocomplete="email" />
+      </div>
+
+      <div class="field">
+        <label for="signupPw">Password</label>
+        <div class="password-wrap">
+          <input type="password" id="signupPw" placeholder="••••••••" autocomplete="new-password" />
+          <button class="pw-toggle" id="signupPwToggle" type="button" aria-label="Show password">👁</button>
+        </div>
+        <div id="strengthWrap" style="display:none" class="strength-wrap">
+          <div class="strength-track"><div class="strength-fill" id="strengthFill"></div></div>
+          <div class="strength-label" id="strengthLabel"></div>
+        </div>
+      </div>
+
+      <div class="pw-reqs" id="pwReqs" style="display:none">
+        <div class="pw-req" id="req-length">8+ characters</div>
+        <div class="pw-req" id="req-upper">Uppercase letter</div>
+        <div class="pw-req" id="req-lower">Lowercase letter</div>
+        <div class="pw-req" id="req-number">Number</div>
+        <div class="pw-req" id="req-special">Special character</div>
+      </div>
+
+      <div class="field">
+        <label for="signupConfirm">Confirm Password</label>
+        <div class="password-wrap">
+          <input type="password" id="signupConfirm" placeholder="••••••••" autocomplete="new-password" />
+          <button class="pw-toggle" id="confirmPwToggle" type="button" aria-label="Show password">👁</button>
+        </div>
+      </div>
+
+      <div class="error-msg" id="signupError" role="alert"></div>
+
+      <button class="btn-primary" id="signupBtn">Create Account →</button>
+
+      <div class="auth-footer">
+        Already have an account? <a href="login.html">Log in</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/auth.js"></script>
+  <script src="../js/genz.js"></script>
+  <script>
+    redirectIfLoggedIn('../app.html');
+    initThemeToggle();
+    document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+
+    // Password toggles
+    const makeToggle = (btnId, inputId) => {
+      document.getElementById(btnId).addEventListener('click', () => {
+        const inp = document.getElementById(inputId);
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+    };
+    makeToggle('signupPwToggle', 'signupPw');
+    makeToggle('confirmPwToggle', 'signupConfirm');
+
+    // Live strength
+    document.getElementById('signupPw').addEventListener('input', () => {
+      const pw   = document.getElementById('signupPw').value;
+      const wrap = document.getElementById('strengthWrap');
+      const reqs = document.getElementById('pwReqs');
+      if (!pw) { wrap.style.display = 'none'; reqs.style.display = 'none'; return; }
+      wrap.style.display = 'block'; reqs.style.display = 'grid';
+
+      const s = passwordStrength(pw);
+      const labels = { weak: '🔴 Weak', medium: '🟠 Medium', strong: '🟢 Strong' };
+      wrap.className = 'strength-wrap strength-' + s;
+      document.getElementById('strengthLabel').textContent = labels[s];
+
+      const v = validatePassword(pw);
+      document.getElementById('req-length').classList.toggle('met',  v.length);
+      document.getElementById('req-upper').classList.toggle('met',   v.upper);
+      document.getElementById('req-lower').classList.toggle('met',   v.lower);
+      document.getElementById('req-number').classList.toggle('met',  v.number);
+      document.getElementById('req-special').classList.toggle('met', v.special);
+    });
+
+    // Signup
+    document.getElementById('signupBtn').addEventListener('click', doSignup);
+
+    function doSignup() {
+      const email   = document.getElementById('signupEmail').value.trim();
+      const pw      = document.getElementById('signupPw').value;
+      const confirm = document.getElementById('signupConfirm').value;
+      const errEl   = document.getElementById('signupError');
+      errEl.classList.remove('visible');
+
+      if (!email || !pw || !confirm) { errEl.textContent = 'Please fill in all fields.'; errEl.classList.add('visible'); return; }
+      if (pw !== confirm) { errEl.textContent = 'Passwords do not match.'; errEl.classList.add('visible'); return; }
+
+      const result = signup(email, pw);
+      if (!result.ok) { errEl.textContent = result.msg; errEl.classList.add('visible'); return; }
+
+      showToast('🎉 Account created! Welcome, ' + result.username + '!');
+      setTimeout(() => { window.location.href = '../app.html'; }, 800);
+    }
+  </script>
+</body>
+</html>

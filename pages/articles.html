@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Articles — Decision Maker</title>
+  <link rel="stylesheet" href="../css/theme.css" />
+  <link rel="stylesheet" href="../css/shared.css" />
+  <style>
+    /* ── Category filter ── */
+    .filter-bar {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.75rem;
+    }
+
+    .filter-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 0.35rem 0.9rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all var(--transition);
+      font-family: inherit;
+    }
+    .filter-btn:hover  { border-color: var(--accent); color: var(--text); }
+    .filter-btn.active { border-color: var(--accent); background: rgba(129,140,248,0.1); color: var(--text); }
+
+    /* ── Article grid ── */
+    .articles-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.1rem;
+    }
+
+    .article-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      cursor: pointer;
+      transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+    }
+    .article-card:hover {
+      border-color: var(--border-hover);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 24px rgba(129,140,248,0.08);
+    }
+
+    .article-emoji { font-size: 1.75rem; }
+
+    .article-tag {
+      display: inline-block;
+      background: rgba(129,140,248,0.1);
+      border-radius: 20px;
+      padding: 0.2rem 0.7rem;
+      font-size: 0.7rem;
+      color: var(--accent);
+      font-weight: 500;
+      width: fit-content;
+    }
+
+    .article-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    .article-excerpt {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      flex: 1;
+    }
+
+    .article-read {
+      font-size: 0.75rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* ── Full article modal ── */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(8px);
+      z-index: 200;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem 1rem;
+      overflow-y: auto;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 2rem;
+      width: 100%;
+      max-width: 620px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      animation: fadeIn 0.3s ease both;
+      position: relative;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 1.25rem; right: 1.25rem;
+      background: none; border: none;
+      color: var(--text-dim); font-size: 1.2rem;
+      cursor: pointer; transition: color var(--transition);
+    }
+    .modal-close:hover { color: var(--text); }
+
+    .modal-tag   { font-size: 0.72rem; color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+    .modal-title { font-size: 1.3rem; font-weight: 800; color: var(--text); line-height: 1.3; }
+    .modal-body  { font-size: 0.9rem; color: var(--text-muted); line-height: 1.8; }
+    .modal-body p { margin-bottom: 1rem; }
+    .modal-body p:last-child { margin-bottom: 0; }
+    .modal-body strong { color: var(--text); }
+  </style>
+</head>
+<body class="page">
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Nav -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="../index.html" class="nav-logo">🤔 Decision Maker</a>
+      <div class="nav-links">
+        <a href="../index.html"  class="nav-link">Home</a>
+        <a href="articles.html" class="nav-link active">Articles</a>
+        <a href="about.html"    class="nav-link">About</a>
+        <a href="login.html"    class="nav-link" id="authLink">Login</a>
+        <a href="app.html"      class="nav-btn">Open App →</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="section-heading">
+      <h1>Articles for Overthinkers</h1>
+      <p>Real talk on love, life, friendships, family, and everything in between.</p>
+    </div>
+
+    <!-- Filter -->
+    <div class="filter-bar">
+      <button class="filter-btn active" data-cat="all">All</button>
+      <button class="filter-btn" data-cat="love">💕 Love</button>
+      <button class="filter-btn" data-cat="life">🌱 Life</button>
+      <button class="filter-btn" data-cat="friendships">🤝 Friendships</button>
+      <button class="filter-btn" data-cat="family">🏠 Family</button>
+      <button class="filter-btn" data-cat="career">🎯 Career</button>
+      <button class="filter-btn" data-cat="mindset">🧠 Mindset</button>
+    </div>
+
+    <!-- Articles grid -->
+    <div class="articles-grid" id="articlesGrid"></div>
+  </div>
+
+  <!-- Article modal -->
+  <div class="modal-overlay" id="articleModal">
+    <div class="modal-box">
+      <button class="modal-close" id="modalClose" aria-label="Close">✕</button>
+      <div class="modal-tag"   id="modalTag"></div>
+      <div class="modal-title" id="modalTitle"></div>
+      <div class="modal-body"  id="modalBody"></div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    🤔 Decision Maker for Overthinkers · Built by Pavithra S · B.E. CSE
+  </footer>
+
+  <script src="../js/auth.js"></script>
+  <script src="../js/genz.js"></script>
+  <script>
+    initThemeToggle();
+    const s = getSession();
+    if (s) { document.getElementById('authLink').textContent = '👤 ' + s.username; document.getElementById('authLink').href = 'app.html'; }
+
+    // ── Article data ──────────────────────────────────────────────────────────
+    const ARTICLES = [
+      {
+        id: 'love',
+        cat: 'love',
+        emoji: '💕',
+        title: 'Why You Overthink Every Text You Send',
+        excerpt: 'That 3-second read receipt spiral? We\'ve all been there. Here\'s why your brain does it and how to stop.',
+        body: `<p>You send a message. They read it. No reply. And suddenly your brain is running a full investigation.</p>
+<p><strong>Why does this happen?</strong> It's called "ambiguity anxiety" — when we don't have enough information, our brains fill in the gaps with worst-case scenarios. It's a survival mechanism that's completely useless in the age of texting.</p>
+<p>The truth is: most people are just busy, distracted, or bad at replying. Their silence is almost never about you.</p>
+<p><strong>What actually helps:</strong> Give yourself a time limit. If you've been spiraling for more than 10 minutes, do something else. The reply will come (or it won't), and either way, you'll be okay.</p>
+<p>Also — the energy you spend analyzing their response time is energy you could spend on literally anything else. You deserve better than being a detective in your own love life.</p>`
+      },
+      {
+        id: 'love2',
+        cat: 'love',
+        emoji: '💔',
+        title: 'When You Like Someone But Can\'t Tell If They Like You Back',
+        excerpt: 'The mixed signals, the "maybe", the overthinking every interaction. Here\'s how to actually figure it out.',
+        body: `<p>Mixed signals are the worst. One day they're warm and attentive, the next they're distant. Your brain turns every interaction into a puzzle.</p>
+<p><strong>Here's the uncomfortable truth:</strong> if someone is consistently unclear about their feelings, that IS their answer. Clarity is a choice. People who want to be with you make it obvious.</p>
+<p>That doesn't mean you should give up immediately — but it does mean you shouldn't spend months decoding someone's behavior when they could just... tell you.</p>
+<p><strong>The move:</strong> If you've been wondering for more than a few weeks, it's okay to ask directly. "Hey, I like spending time with you — are we on the same page?" is a complete sentence. The answer will either make you happy or set you free.</p>`
+      },
+      {
+        id: 'life',
+        cat: 'life',
+        emoji: '🌱',
+        title: 'The Paralysis of Too Many Options',
+        excerpt: 'More choices don\'t make you happier. Science says the opposite. Here\'s how to decide faster.',
+        body: `<p>Barry Schwartz called it the "Paradox of Choice" — the more options we have, the harder it is to decide, and the less satisfied we are with whatever we choose.</p>
+<p>This is why choosing a Netflix show takes 40 minutes. This is why you can't pick a major. This is why you're still using the same phone from 3 years ago.</p>
+<p><strong>The fix isn't fewer options</strong> — it's a better decision framework. Try this: set a time limit (5 minutes for small decisions, 24 hours for big ones). Pick the option that aligns with your values, not the one that looks best on paper.</p>
+<p>And remember: a good decision made now beats a perfect decision made never. Done is better than optimal.</p>`
+      },
+      {
+        id: 'life2',
+        cat: 'life',
+        emoji: '⏰',
+        title: 'You\'re Not Behind. You\'re Just Comparing Wrong.',
+        excerpt: 'Everyone seems to have it figured out except you. Here\'s why that\'s an illusion.',
+        body: `<p>Social media shows you everyone's highlight reel. You see the internship announcement, the graduation photo, the relationship milestone — not the 3am anxiety, the failed applications, the quiet struggles.</p>
+<p><strong>Comparison is a rigged game.</strong> You're comparing your behind-the-scenes to everyone else's final cut.</p>
+<p>The people who seem "ahead" are also figuring it out. They're also scared. They're also wondering if they're doing enough.</p>
+<p>Your timeline is yours. The only comparison that matters is you vs. you from last year. Are you growing? Are you learning? That's the only metric that counts.</p>`
+      },
+      {
+        id: 'friendships',
+        cat: 'friendships',
+        emoji: '🤝',
+        title: 'Are You the One Who Always Overthinks the Group Chat?',
+        excerpt: 'Reading tone in texts, replaying conversations, wondering if they\'re mad at you — this one\'s for you.',
+        body: `<p>You send a message to the group chat. No one responds immediately. Your brain: "They're all talking about me in a separate chat."</p>
+<p>You make a joke. It lands flat. Your brain: "Everyone thinks I'm annoying now."</p>
+<p><strong>This is called hypervigilance in social situations</strong> — and it's exhausting. It usually comes from a place of caring deeply about your relationships, which is actually a beautiful thing. But it can turn into a prison.</p>
+<p>The reframe: your friends are not analyzing your every word the way you analyze theirs. They're thinking about their own lives, their own worries, their own group chats.</p>
+<p><strong>Practice this:</strong> When you catch yourself spiraling about a social interaction, ask "Is there actual evidence that something is wrong, or am I filling in blanks?" Usually, it's the latter.</p>`
+      },
+      {
+        id: 'friendships2',
+        cat: 'friendships',
+        emoji: '🌙',
+        title: 'When Friendships Drift and You Don\'t Know Why',
+        excerpt: 'You used to be close. Now it\'s just occasional likes on Instagram. Here\'s how to process it.',
+        body: `<p>Some friendships don't end with a fight. They just... fade. Fewer messages, fewer plans, until one day you realize you haven't spoken in months.</p>
+<p>This is one of the most quietly painful experiences of growing up, and almost no one talks about it.</p>
+<p><strong>The truth:</strong> most friendship drift is nobody's fault. People change, priorities shift, life gets busy. It doesn't mean the friendship wasn't real or that you did something wrong.</p>
+<p>If you miss someone, reach out. A simple "hey, I've been thinking about you" is enough. Some friendships can be picked back up exactly where they left off. Others have run their course — and that's okay too.</p>
+<p>Not every friendship is meant to last forever. Some are meant for a season, and that season was still worth having.</p>`
+      },
+      {
+        id: 'family',
+        cat: 'family',
+        emoji: '🏠',
+        title: 'When Family Expectations Feel Like a Weight',
+        excerpt: 'Navigating what your family wants vs what you want — without losing yourself or them.',
+        body: `<p>Your parents have a plan for your life. It's detailed, it's specific, and it's not quite yours.</p>
+<p>This is one of the most common sources of anxiety for students — the gap between who your family wants you to be and who you actually are.</p>
+<p><strong>Here's what's true:</strong> your family's expectations usually come from love, even when they feel like pressure. They want security for you. They want you to avoid the struggles they faced. That's worth acknowledging.</p>
+<p>But it's also true that you are the one who has to live your life. Their vision of success might not be your vision of happiness.</p>
+<p><strong>The conversation worth having:</strong> not "I'm doing what I want" but "I want to show you why this path makes sense for me." Bring evidence. Bring a plan. Show them you've thought it through. Most parents respond better to confidence than rebellion.</p>`
+      },
+      {
+        id: 'family2',
+        cat: 'family',
+        emoji: '💬',
+        title: 'How to Talk to Your Parents About Things That Actually Matter',
+        excerpt: 'The conversations you keep putting off because you don\'t know how to start them.',
+        body: `<p>There are things you want to tell your parents — about your struggles, your doubts, your real feelings — but every time you try, it comes out wrong or you just don't start.</p>
+<p><strong>Why it's hard:</strong> you've spent years presenting a certain version of yourself to your family. Showing vulnerability feels like breaking a contract.</p>
+<p>But here's the thing: most parents want to know. They'd rather hear the hard truth than sense something is wrong and not know what it is.</p>
+<p><strong>How to start:</strong> pick a calm moment (not during an argument). Start with "I've been wanting to talk to you about something." Keep it simple. You don't have to have the whole conversation at once.</p>
+<p>The first conversation is always the hardest. After that, it gets easier.</p>`
+      },
+      {
+        id: 'career',
+        cat: 'career',
+        emoji: '🎯',
+        title: 'Should You Take the Opportunity or Wait for a Better One?',
+        excerpt: 'The "what if something better comes along" trap is real. Here\'s a framework to actually decide.',
+        body: `<p>An opportunity shows up. It's good — not perfect, but good. And immediately your brain starts asking: "But what if I wait and something better comes along?"</p>
+<p>This is called FOMO-based decision making, and it's responsible for a lot of missed opportunities.</p>
+<p><strong>The framework:</strong> Ask yourself three questions. One — does this opportunity move me in the right direction, even if it's not the final destination? Two — what's the actual cost of saying no? Three — am I waiting for "better" or am I just scared?</p>
+<p>Most "better opportunities" are hypothetical. The one in front of you is real.</p>
+<p><strong>The rule:</strong> if an opportunity is 70% of what you want, take it. You learn more from doing than from waiting. And the next opportunity usually comes because of the one you took, not despite it.</p>`
+      },
+      {
+        id: 'mindset',
+        cat: 'mindset',
+        emoji: '🧠',
+        title: 'You Don\'t Need More Information. You Need Permission.',
+        excerpt: 'Most overthinking isn\'t about lacking facts — it\'s about lacking confidence. Here\'s how to build it.',
+        body: `<p>You've researched it. You've made the pros and cons list. You've asked three different people for their opinion. And you still can't decide.</p>
+<p>Here's the uncomfortable truth: you already know what you want to do. You're just looking for someone to tell you it's okay.</p>
+<p><strong>This is what overthinking actually is</strong> — not a lack of information, but a lack of self-trust. You don't believe your own judgment, so you keep gathering more data hoping it will make the decision for you.</p>
+<p>It won't. At some point, you have to trust yourself.</p>
+<p><strong>How to build self-trust:</strong> start with small decisions. Make them quickly, without second-guessing. Notice that most of them turn out fine. Gradually, your brain learns that your judgment is reliable.</p>
+<p>You don't need permission. You just need to give it to yourself.</p>`
+      },
+      {
+        id: 'mindset2',
+        cat: 'mindset',
+        emoji: '🌙',
+        title: 'Why Your Brain Won\'t Let You Sleep at 2am',
+        excerpt: 'The late-night thought spiral is real. Here\'s what\'s actually happening and how to quiet it.',
+        body: `<p>It's 2am. You should be asleep. Instead, you're replaying a conversation from three years ago, worrying about something that might never happen, and wondering if you're making the right choices in life.</p>
+<p><strong>Why does this happen at night?</strong> During the day, you're distracted. At night, there's nothing to drown out your thoughts. Your brain, which has been storing unprocessed worries all day, finally gets airtime.</p>
+<p>This isn't a sign that something is wrong with you. It's a sign that you haven't given your worries enough attention during the day.</p>
+<p><strong>What actually helps:</strong> Keep a "worry journal" — 10 minutes before bed, write down everything on your mind. Getting it out of your head and onto paper tells your brain it's been acknowledged and can let go.</p>
+<p>Also: your 2am thoughts are not reliable. Everything feels more catastrophic at night. The same problem will look smaller in the morning.</p>`
+      }
+    ];
+
+    // ── Render ────────────────────────────────────────────────────────────────
+    let activeFilter = 'all';
+
+    function renderArticles() {
+      const grid = document.getElementById('articlesGrid');
+      const filtered = activeFilter === 'all' ? ARTICLES : ARTICLES.filter(a => a.cat === activeFilter);
+      grid.innerHTML = filtered.map(a => `
+        <div class="article-card" data-id="${a.id}">
+          <div class="article-emoji">${a.emoji}</div>
+          <span class="article-tag">${a.cat.charAt(0).toUpperCase() + a.cat.slice(1)}</span>
+          <div class="article-title">${a.title}</div>
+          <div class="article-excerpt">${a.excerpt}</div>
+          <div class="article-read">Read article →</div>
+        </div>`).join('');
+
+      grid.querySelectorAll('.article-card').forEach(card => {
+        card.addEventListener('click', () => openArticle(card.dataset.id));
+      });
+    }
+
+    function openArticle(id) {
+      const a = ARTICLES.find(x => x.id === id);
+      if (!a) return;
+      document.getElementById('modalTag').textContent   = a.cat.charAt(0).toUpperCase() + a.cat.slice(1);
+      document.getElementById('modalTitle').textContent = a.title;
+      document.getElementById('modalBody').innerHTML    = a.body;
+      document.getElementById('articleModal').classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      document.getElementById('articleModal').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    document.getElementById('modalClose').addEventListener('click', closeModal);
+    document.getElementById('articleModal').addEventListener('click', e => {
+      if (e.target === document.getElementById('articleModal')) closeModal();
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+    // Filter buttons
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.cat;
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderArticles();
+      });
+    });
+
+    // Handle anchor links from home page
+    const hash = window.location.hash.replace('#', '');
+    if (hash && ARTICLES.find(a => a.id === hash)) {
+      setTimeout(() => openArticle(hash), 300);
+    }
+
+    renderArticles();
+  </script>
+</body>
+</html>

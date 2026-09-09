@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About — Decision Maker</title>
+  <link rel="stylesheet" href="../css/theme.css" />
+  <link rel="stylesheet" href="../css/shared.css" />
+  <style>
+    /* ── Developer card ── */
+    .dev-card {
+      background: linear-gradient(135deg, rgba(28,24,56,0.9), rgba(15,20,32,0.9));
+      border: 1px solid rgba(129,140,248,0.25);
+      border-radius: var(--radius-xl);
+      padding: 2rem;
+      display: flex;
+      gap: 1.75rem;
+      align-items: flex-start;
+    }
+
+    @media (max-width: 540px) {
+      .dev-card { flex-direction: column; align-items: center; text-align: center; }
+    }
+
+    .dev-avatar {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #818cf8, #c084fc, #f472b6);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; font-weight: 900; color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 0 30px rgba(129,140,248,0.3);
+    }
+
+    .dev-info { display: flex; flex-direction: column; gap: 0.5rem; }
+
+    .dev-name {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .dev-role {
+      font-size: 0.85rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .dev-dept {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .dev-bio {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.7;
+      margin-top: 0.25rem;
+    }
+
+    .dev-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.25rem;
+    }
+
+    /* ── Info sections ── */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+    }
+
+    .info-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .info-icon  { font-size: 1.5rem; }
+    .info-title { font-size: 0.9rem; font-weight: 700; color: var(--text); }
+    .info-text  { font-size: 0.82rem; color: var(--text-muted); line-height: 1.6; }
+
+    /* ── Tech stack ── */
+    .tech-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .tech-item {
+      background: rgba(129,140,248,0.08);
+      border: 1px solid rgba(129,140,248,0.18);
+      border-radius: var(--radius-sm);
+      padding: 0.35rem 0.85rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* ── Timeline ── */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .timeline-item {
+      display: flex;
+      gap: 1rem;
+      padding-bottom: 1.5rem;
+      position: relative;
+    }
+
+    .timeline-item:last-child { padding-bottom: 0; }
+
+    .timeline-dot {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+      margin-top: 0.3rem;
+      box-shadow: 0 0 8px rgba(129,140,248,0.4);
+    }
+
+    .timeline-item::before {
+      content: '';
+      position: absolute;
+      left: 5px; top: 18px;
+      width: 2px;
+      height: calc(100% - 12px);
+      background: var(--border);
+    }
+    .timeline-item:last-child::before { display: none; }
+
+    .timeline-content h4 { font-size: 0.88rem; font-weight: 700; color: var(--text); margin-bottom: 0.2rem; }
+    .timeline-content p  { font-size: 0.8rem; color: var(--text-muted); line-height: 1.5; }
+  </style>
+</head>
+<body class="page">
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Nav -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="../index.html" class="nav-logo">🤔 Decision Maker</a>
+      <div class="nav-links">
+        <a href="../index.html"  class="nav-link">Home</a>
+        <a href="articles.html" class="nav-link">Articles</a>
+        <a href="about.html"    class="nav-link active">About</a>
+        <a href="login.html"    class="nav-link" id="authLink">Login</a>
+        <a href="app.html"      class="nav-btn">Open App →</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+
+    <!-- Developer -->
+    <div class="section-heading">
+      <h1>About the Developer</h1>
+      <p>The person behind the overthinking app.</p>
+    </div>
+
+    <div class="dev-card" style="margin-bottom:2.5rem">
+      <div class="dev-avatar">P</div>
+      <div class="dev-info">
+        <div class="dev-name">Pavithra S</div>
+        <div class="dev-role">Student Developer</div>
+        <div class="dev-dept">B.E. Computer Science and Engineering</div>
+        <p class="dev-bio">
+          Hi! I'm Pavithra — a CSE student who built this app because I was tired of spending more time deciding what to do than actually doing it. This project started as a simple idea and grew into something I'm genuinely proud of.
+        </p>
+        <p class="dev-bio">
+          I built this using the <strong style="color:var(--accent)">AI-DLC workflow</strong> inside <strong style="color:var(--accent)">Kiro IDE</strong> — a structured way to build software with AI assistance. Every feature was designed with real student problems in mind.
+        </p>
+        <div class="dev-tags">
+          <span class="tag">HTML · CSS · JavaScript</span>
+          <span class="tag">B.E. CSE</span>
+          <span class="tag">Kiro IDE</span>
+          <span class="tag">AI-DLC</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- About the project -->
+    <div class="section-heading">
+      <h2>About the Project</h2>
+      <p>Why this exists and what it's trying to do.</p>
+    </div>
+
+    <div class="info-grid" style="margin-bottom:2.5rem">
+      <div class="info-card">
+        <div class="info-icon">💡</div>
+        <div class="info-title">The Problem</div>
+        <div class="info-text">Most of us spend more time deciding than doing. We overthink small choices, spiral on big ones, and end up paralyzed. This app was built to break that cycle.</div>
+      </div>
+      <div class="info-card">
+        <div class="info-icon">🎯</div>
+        <div class="info-title">The Solution</div>
+        <div class="info-text">A personality-aware decision tool that gives you honest, personalized answers — not generic advice. It adapts to how you think, not just what you're deciding.</div>
+      </div>
+      <div class="info-card">
+        <div class="info-icon">👥</div>
+        <div class="info-title">Who It's For</div>
+        <div class="info-text">Students, young professionals, and anyone who thinks too much. If you've ever spent 20 minutes deciding what to eat for lunch, this is for you.</div>
+      </div>
+      <div class="info-card">
+        <div class="info-icon">🔒</div>
+        <div class="info-title">Your Privacy</div>
+        <div class="info-text">Everything stays in your browser. No data is sent anywhere. Your decisions, personality, and history are stored locally and belong to you.</div>
+      </div>
+    </div>
+
+    <!-- How it was built -->
+    <div class="section-heading">
+      <h2>How It Was Built</h2>
+      <p>The journey from idea to finished product.</p>
+    </div>
+
+    <div class="timeline" style="margin-bottom:2.5rem">
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-content">
+          <h4>Started with a simple idea</h4>
+          <p>What if there was an app that actually helped you decide instead of just listing pros and cons?</p>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-content">
+          <h4>Used AI-DLC workflow in Kiro IDE</h4>
+          <p>Structured the entire project using requirements analysis, design phases, and iterative code generation.</p>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-content">
+          <h4>Built the personality system</h4>
+          <p>Designed a quiz that actually influences decisions — not just a label, but a real change in how the app responds.</p>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-content">
+          <h4>Added Gen Z features</h4>
+          <p>Mood selector, overthinking meter, daily nudge, focus mode — features that real students actually want.</p>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-content">
+          <h4>Deployed as a static site</h4>
+          <p>No backend, no database, no server. Just HTML, CSS, and JavaScript. Works anywhere, offline too.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tech stack -->
+    <div class="section-heading">
+      <h2>Tech Stack</h2>
+    </div>
+
+    <div class="tech-grid" style="margin-bottom:2.5rem">
+      <span class="tech-item">HTML5</span>
+      <span class="tech-item">CSS3</span>
+      <span class="tech-item">Vanilla JavaScript</span>
+      <span class="tech-item">localStorage / sessionStorage</span>
+      <span class="tech-item">Kiro IDE</span>
+      <span class="tech-item">AI-DLC Workflow</span>
+      <span class="tech-item">Netlify (deployment)</span>
+    </div>
+
+    <!-- Future plans -->
+    <div class="section-heading">
+      <h2>What's Next</h2>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-icon">🤖</div>
+        <div class="info-title">Real AI Integration</div>
+        <div class="info-text">Connect to an AI model for even smarter, more nuanced decision analysis.</div>
+      </div>
+      <div class="info-card">
+        <div class="info-icon">📱</div>
+        <div class="info-title">Mobile App</div>
+        <div class="info-text">A proper mobile experience — decisions on the go, whenever you need them.</div>
+      </div>
+      <div class="info-card">
+        <div class="info-icon">🌐</div>
+        <div class="info-title">Community Features</div>
+        <div class="info-text">Share decisions anonymously, see what others chose, learn from the crowd.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer class="footer">
+    🤔 Decision Maker for Overthinkers · Built by Pavithra S · B.E. CSE
+  </footer>
+
+  <script src="../js/auth.js"></script>
+  <script src="../js/genz.js"></script>
+  <script>
+    initThemeToggle();
+    const s = getSession();
+    if (s) { document.getElementById('authLink').textContent = '👤 ' + s.username; document.getElementById('authLink').href = 'app.html'; }
+  </script>
+</body>
+</html>

@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Decision Maker — App</title>
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/extras.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f1117;
+      /* subtle purple-blue radial glow, very low opacity */
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(129, 140, 248, 0.08) 0%, transparent 70%),
+        radial-gradient(ellipse 60% 40% at 80% 100%, rgba(192, 132, 252, 0.05) 0%, transparent 60%);
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 4rem;
+    }
+
+    /* ── Screens ── */
+    .screen { display: none; width: 100%; max-width: 480px; flex-direction: column; gap: 1.5rem; }
+    .screen.active { display: flex; animation: fadeIn 0.28s ease both; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Top header (onboarding) ── */
+    .app-header {
+      text-align: center;
+      padding: 0.5rem 0 0.25rem;
+    }
+
+    .app-header .app-title {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #a5b4fc, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .app-header .app-tagline {
+      font-size: 0.88rem;
+      color: #64748b;
+      margin-top: 0.3rem;
+      letter-spacing: 0.01em;
+    }
+
+    /* ── Welcome screen ── */
+    .welcome-card {
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 20px;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.4rem;
+    }
+
+    .welcome-header { text-align: center; }
+
+    .welcome-header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .welcome-header p { color: #64748b; margin-top: 0.35rem; font-size: 0.88rem; }
+
+    .personality-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+    }
+
+    .personality-option {
+      background: #0f1117;
+      border: 2px solid #2d3148;
+      border-radius: 12px;
+      padding: 0.75rem 0.9rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      /* smooth all interactive changes */
+      transition: border-color 0.2s ease, background 0.2s ease,
+                  transform 0.18s ease, box-shadow 0.18s ease;
+      /* prevent tap highlight flash on mobile */
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    /* lift + glow on hover (pointer devices only) */
+    @media (hover: hover) {
+      .personality-option:hover {
+        border-color: #818cf8;
+        background: #13152a;
+        transform: translateY(-3px);
+        box-shadow: 0 6px 20px rgba(129, 140, 248, 0.18);
+      }
+    }
+
+    /* selected state — obvious even without hover, works on touch */
+    .personality-option.selected {
+      border-color: #818cf8;
+      background: #1a1d35;
+      box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.25),
+                  0 4px 16px rgba(129, 140, 248, 0.12);
+      transform: translateY(-2px);
+    }
+
+    /* keep selected lifted if also hovered */
+    @media (hover: hover) {
+      .personality-option.selected:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.3),
+                    0 8px 24px rgba(129, 140, 248, 0.2);
+      }
+    }
+
+    /* active/press feedback */
+    .personality-option:active {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+
+    .personality-option .p-emoji { font-size: 1.3rem; }
+    .personality-option .p-name  { font-size: 0.9rem; font-weight: 600; color: #e2e8f0; }
+    .personality-option .p-desc  { font-size: 0.72rem; color: #64748b; transition: color 0.2s; }
+
+    .personality-option.selected .p-name { color: #c4b5fd; }
+    .personality-option.selected .p-desc { color: #818cf8; }
+
+    /* ── Onboarding steps ── */
+    .step { display: none; flex-direction: column; gap: 1.4rem; }
+    .step.active { display: flex; }
+
+    .step-indicator {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .step-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #2d3148;
+      transition: background 0.2s, transform 0.2s;
+    }
+    .step-dot.active   { background: #818cf8; transform: scale(1.3); }
+    .step-dot.done     { background: #4ade80; }
+
+    .step-label {
+      font-size: 0.75rem;
+      color: #64748b;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* ── Quiz options ── */
+    .quiz-question { display: flex; flex-direction: column; gap: 0.75rem; }
+
+    .quiz-question p {
+      font-size: 0.95rem;
+      color: #e2e8f0;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+
+    .quiz-options { display: flex; flex-direction: column; gap: 0.45rem; }
+
+    .quiz-option {
+      background: #0f1117;
+      border: 2px solid #2d3148;
+      border-radius: 10px;
+      padding: 0.65rem 0.9rem;
+      cursor: pointer;
+      font-size: 0.88rem;
+      color: #94a3b8;
+      transition: border-color 0.2s, color 0.2s, background 0.2s;
+      text-align: left;
+    }
+    .quiz-option:hover   { border-color: #818cf8; color: #e2e8f0; }
+    .quiz-option.selected { border-color: #818cf8; background: #1a1d35; color: #e2e8f0; }
+
+    /* ── Result summary on step 3 ── */
+    .quiz-result-preview {
+      background: #0f1117;
+      border: 1px solid #2d3148;
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      font-size: 0.82rem;
+      color: #64748b;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+    .quiz-result-preview .trait-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .quiz-result-preview .trait-bar-wrap {
+      width: 60%;
+      height: 5px;
+      background: #2d3148;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .quiz-result-preview .trait-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #818cf8, #c084fc);
+      border-radius: 3px;
+      transition: width 0.4s ease;
+    }
+
+    /* ── App screen ── */
+    .app-container { width: 100%; max-width: 680px; display: flex; flex-direction: column; gap: 1.25rem; }
+
+    /* ── Profile bar ── */
+    .profile-bar {
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 14px;
+      padding: 0.85rem 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .profile-info { display: flex; align-items: center; gap: 0.75rem; }
+
+    .profile-avatar {
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #818cf8, #c084fc);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; font-weight: 700; color: #fff;
+      flex-shrink: 0;
+    }
+
+    .profile-name  { font-size: 0.95rem; font-weight: 600; color: #e2e8f0; }
+    .profile-type  { font-size: 0.75rem; color: #64748b; margin-top: 0.1rem; }
+
+    .btn-edit {
+      background: transparent;
+      border: 1px solid #2d3148;
+      border-radius: 8px;
+      color: #94a3b8;
+      padding: 0.4rem 0.8rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+    .btn-edit:hover { border-color: #818cf8; color: #e2e8f0; }
+
+    /* ── Shared field styles ── */
+    .field { display: flex; flex-direction: column; gap: 0.4rem; }
+
+    .field label {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .field input, .field select {
+      background: #0f1117;
+      border: 1px solid #2d3148;
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      color: #e2e8f0;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+      width: 100%;
+    }
+
+    .field input:focus, .field select:focus { border-color: #818cf8; }
+    .field input.input-error { border-color: #f87171 !important; }
+    .field select option { background: #1e2130; }
+
+    /* ── Buttons ── */
+    .btn-primary {
+      width: 100%;
+      padding: 0.85rem;
+      background: linear-gradient(135deg, #818cf8, #c084fc);
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .btn-primary:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+    .btn-primary:active:not(:disabled) { transform: translateY(0); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── Input card ── */
+    .input-card {
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 16px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    /* ── Personality influence hint ── */
+    .personality-hint {
+      font-size: 0.78rem;
+      color: #64748b;
+      background: #0f1117;
+      border: 1px solid #2d3148;
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    /* ── Thinking loader ── */
+    .thinking {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 1.5rem;
+      color: #64748b;
+      font-size: 0.95rem;
+    }
+    .thinking.visible { display: flex; }
+    .thinking-dots span {
+      display: inline-block;
+      width: 7px; height: 7px;
+      background: #818cf8;
+      border-radius: 50%;
+      margin: 0 2px;
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+    .thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+      40%            { transform: translateY(-6px); opacity: 1; }
+    }
+
+    /* ── Error ── */
+    .error-msg {
+      display: none;
+      background: #2d1b1b;
+      border: 1px solid #7f1d1d;
+      border-radius: 10px;
+      padding: 0.9rem 1.1rem;
+      color: #fca5a5;
+      font-size: 0.9rem;
+    }
+    .error-msg.visible { display: block; }
+
+    /* ── Results ── */
+    #results { display: none; flex-direction: column; gap: 1.25rem; }
+    #results.visible { display: flex; animation: fadeIn 0.28s ease both; }
+
+    .results-header { text-align: center; font-size: 0.85rem; color: #64748b; }
+
+    .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 540px) { .results-grid { grid-template-columns: 1fr; } }
+
+    .option-card {
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 16px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .option-card h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #c084fc;
+      border-bottom: 1px solid #2d3148;
+      padding-bottom: 0.6rem;
+    }
+
+    .pros-cons h4 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.5rem; }
+    .pros-cons.pros h4 { color: #4ade80; }
+    .pros-cons.cons h4 { color: #f87171; }
+    .pros-cons ul { list-style: none; display: flex; flex-direction: column; gap: 0.35rem; }
+    .pros-cons ul li { font-size: 0.88rem; color: #cbd5e1; padding-left: 1.2rem; position: relative; line-height: 1.4; }
+    .pros-cons.pros ul li::before { content: '✓'; position: absolute; left: 0; color: #4ade80; }
+    .pros-cons.cons ul li::before { content: '✗'; position: absolute; left: 0; color: #f87171; }
+
+    .decision-card {
+      background: linear-gradient(135deg, #1c1838, #1e2130);
+      border: 1px solid rgba(129, 140, 248, 0.45);
+      border-radius: 20px;
+      padding: 2rem 1.75rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      box-shadow:
+        0 0 0 1px rgba(129, 140, 248, 0.1),
+        0 8px 32px rgba(129, 140, 248, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      animation: fadeIn 0.3s ease both;
+    }
+
+    .badge-row { display: flex; align-items: center; justify-content: center; gap: 0.5rem; flex-wrap: wrap; }
+
+    .mode-badge {
+      display: inline-block;
+      background: #2d2060;
+      border-radius: 20px;
+      padding: 0.25rem 0.9rem;
+      font-size: 0.8rem;
+      color: #a78bfa;
+    }
+
+    .personality-badge {
+      display: inline-block;
+      background: #0f2027;
+      border: 1px solid #1e3a4a;
+      border-radius: 20px;
+      padding: 0.25rem 0.9rem;
+      font-size: 0.8rem;
+      color: #67e8f9;
+    }
+
+    .strength-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      border-radius: 20px;
+      padding: 0.3rem 0.9rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+    .strength-badge.strong   { background: #14532d; color: #4ade80; border: 1px solid #166534; }
+    .strength-badge.moderate { background: #1c1917; color: #fb923c; border: 1px solid #7c2d12; }
+    .strength-badge.weak     { background: #1e1b4b; color: #a5b4fc; border: 1px solid #3730a3; }
+
+    .decision-card h2 { font-size: 1.5rem; font-weight: 800; color: #e2e8f0; letter-spacing: -0.01em; }
+    .decision-card .winner { font-size: 1.25rem; font-weight: 700; color: #c084fc; }
+    .decision-card .explanation { font-size: 0.95rem; color: #94a3b8; line-height: 1.7; max-width: 480px; margin: 0 auto; min-height: 1.4em; }
+    .decision-card .decision-footer { font-size: 0.78rem; color: #475569; font-style: italic; margin-top: 0.25rem; }
+
+    /* ── Feedback row ── */
+    .feedback-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      padding: 0.5rem 0 0.25rem;
+    }
+
+    .feedback-row span { font-size: 0.8rem; color: #475569; }
+
+    .feedback-btn {
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 8px;
+      padding: 0.4rem 0.85rem;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+      line-height: 1;
+    }
+    .feedback-btn:hover { border-color: #818cf8; background: #13152a; transform: scale(1.1); }
+    .feedback-btn.active-up   { border-color: #4ade80; background: #14532d; }
+    .feedback-btn.active-down { border-color: #f87171; background: #2d1b1b; }
+    .feedback-btn:disabled { opacity: 0.5; cursor: default; transform: none; }
+
+    /* Typing cursor */
+    .typing-cursor {
+      display: inline-block; width: 2px; height: 1em;
+      background: #94a3b8; margin-left: 2px;
+      vertical-align: text-bottom;
+      animation: blink 0.8s step-end infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* ── Edit modal ── */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-overlay.visible { display: flex; }
+
+    .modal {
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 20px;
+      padding: 1.75rem;
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+
+    .modal h2 { font-size: 1.1rem; font-weight: 600; color: #e2e8f0; }
+
+    .modal-actions { display: flex; gap: 0.75rem; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      top: 1.25rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: #1e2130;
+      border: 1px solid #4ade80;
+      color: #4ade80;
+      border-radius: 10px;
+      padding: 0.6rem 1.2rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+      z-index: 200;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+      opacity: 0;
+      white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    /* ── Strength explanation line ── */
+    .strength-note {
+      font-size: 0.78rem;
+      color: #64748b;
+      margin-top: -0.25rem;
+    }
+
+    /* ── Recent decisions panel ── */
+    .recent-panel {
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 16px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .recent-panel h3 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #64748b;
+    }
+
+    .recent-empty { font-size: 0.85rem; color: #475569; }
+
+    .recent-item {
+      background: #0f1117;
+      border: 1px solid #2d3148;
+      border-radius: 10px;
+      padding: 0.7rem 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .recent-item .recent-options {
+      font-size: 0.82rem;
+      color: #94a3b8;
+    }
+
+    .recent-item .recent-options span { color: #e2e8f0; font-weight: 500; }
+
+    .recent-item .recent-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .recent-item .recent-winner {
+      font-size: 0.8rem;
+      color: #c084fc;
+      font-weight: 600;
+    }
+
+    .recent-item .recent-mode {
+      font-size: 0.72rem;
+      color: #64748b;
+      background: #1e2130;
+      border-radius: 6px;
+      padding: 0.1rem 0.5rem;
+    }
+
+    .btn-secondary {
+      flex: 1;
+      padding: 0.75rem;
+      background: transparent;
+      border: 1px solid #2d3148;
+      border-radius: 10px;
+      color: #94a3b8;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .btn-secondary:hover { border-color: #818cf8; color: #e2e8f0; }
+  </style>
+<body>
+
+  <!-- ── Toast ── -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">☀️</button>
+
+  <!-- ── Top nav (app screen only) ── -->
+  <nav class="top-nav" id="appNav" style="display:none">
+    <a href="index.html" class="nav-logo">🤔 DM</a>
+    <div class="nav-links">
+      <button class="focus-toggle" id="focusToggle">🎯 Focus Mode</button>
+      <a href="pages/about.html" class="nav-link">About</a>
+      <button class="nav-link" id="logoutBtn" style="border:none;cursor:pointer;background:none">Log out</button>
+    </div>
+  </nav>
+  <div class="screen active" id="welcomeScreen">
+
+    <div class="app-header">
+      <div class="app-title">🤔 Decision Maker</div>
+      <div class="app-tagline">Stop overthinking. Start deciding.</div>
+    </div>
+
+    <div class="welcome-card">
+
+      <div class="welcome-header">
+        <h1>Let's set you up</h1>
+        <p>Takes 60 seconds. Makes every decision smarter.</p>
+      </div>
+
+      <!-- Step indicators -->
+      <div class="step-indicator">
+        <div class="step-dot active" id="dot0"></div>
+        <div class="step-dot"       id="dot1"></div>
+        <div class="step-dot"       id="dot2"></div>
+      </div>
+
+      <!-- Step 1: Name -->
+      <div class="step active" id="step0">
+        <p class="step-label">Step 1 of 3 — Who are you?</p>
+        <div class="field">
+          <label for="inputName">Your Name</label>
+          <input type="text" id="inputName" placeholder="e.g. Alex" data-testid="name-input" />
+        </div>
+        <div class="error-msg" id="step0Error" role="alert"></div>
+        <button class="btn-primary" id="step0Next">Continue →</button>
+      </div>
+
+      <!-- Step 2: Personality pick -->
+      <div class="step" id="step1">
+        <p class="step-label">Step 2 of 3 — Pick your vibe</p>
+        <div class="field">
+          <label>Your Personality Type</label>
+          <div class="personality-grid" id="personalityGrid">
+            <div class="personality-option" data-value="ambitious">
+              <span class="p-emoji">🚀</span><span class="p-name">Ambitious</span><span class="p-desc">Always chasing growth</span>
+            </div>
+            <div class="personality-option" data-value="chill">
+              <span class="p-emoji">🌊</span><span class="p-name">Chill</span><span class="p-desc">Comfort over hustle</span>
+            </div>
+            <div class="personality-option" data-value="balanced">
+              <span class="p-emoji">⚖️</span><span class="p-name">Balanced</span><span class="p-desc">Best of both worlds</span>
+            </div>
+            <div class="personality-option" data-value="disciplined">
+              <span class="p-emoji">🎯</span><span class="p-name">Disciplined</span><span class="p-desc">Strict and structured</span>
+            </div>
+            <div class="personality-option" data-value="creative" style="grid-column:span 2">
+              <span class="p-emoji">🎨</span><span class="p-name">Creative</span><span class="p-desc">Exploratory and flexible</span>
+            </div>
+          </div>
+        </div>
+        <div class="error-msg" id="step1Error" role="alert"></div>
+        <div style="display:flex;gap:0.75rem">
+          <button class="btn-secondary" id="step1Back">← Back</button>
+          <button class="btn-primary"   id="step1Next" style="flex:1">Continue →</button>
+        </div>
+      </div>
+
+      <!-- Step 3: Quiz -->
+      <div class="step" id="step2">
+        <p class="step-label">Step 3 of 3 — Quick quiz</p>
+        <div id="quizContainer"></div>
+        <div class="quiz-result-preview" id="quizPreview" style="display:none"></div>
+        <div class="error-msg" id="step2Error" role="alert"></div>
+        <div style="display:flex;gap:0.75rem">
+          <button class="btn-secondary" id="step2Back">← Back</button>
+          <button class="btn-primary"   id="step2Finish" style="flex:1">Let's go 🚀</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── App Screen ── -->
+  <div class="screen" id="appScreen">
+    <div class="app-container">
+
+      <!-- Profile bar -->
+      <div class="profile-bar">
+        <div class="profile-info">
+          <div class="profile-avatar" id="profileAvatar"></div>
+          <div>
+            <div class="profile-name" id="profileName"></div>
+            <div class="profile-type" id="profileType"></div>
+          </div>
+        </div>
+        <button class="btn-edit" id="editProfileBtn" data-testid="edit-profile-btn">✏️ Edit Profile</button>
+      </div>
+
+      <!-- Mood bar -->
+      <div class="mood-bar" id="moodBarContainer"></div>
+
+      <!-- Overthinking meter -->
+      <div class="overthink-meter">
+        <div class="overthink-label">
+          Overthinking Meter
+          <span class="overthink-level" id="overthinkLevel">Chill 😌</span>
+        </div>
+        <div class="overthink-track">
+          <div class="overthink-fill" id="overthinkFill" style="width:0%"></div>
+        </div>
+        <div class="overthink-stages">
+          <span>Chill</span><span>Thinking</span><span>Overthinking</span><span>Existential Crisis</span>
+        </div>
+      </div>
+
+      <!-- Input card -->
+      <div class="input-card">
+        <div class="personality-hint" id="personalityHint"></div>
+
+        <div class="field">
+          <label for="optionA">Option A</label>
+          <input type="text" id="optionA" placeholder="e.g. Take the new job offer" data-testid="option-a-input" />
+        </div>
+        <div class="field">
+          <label for="optionB">Option B</label>
+          <input type="text" id="optionB" placeholder="e.g. Stay at current job" data-testid="option-b-input" />
+        </div>
+        <div class="field">
+          <label for="mode">Decision Mode</label>
+          <select id="mode" data-testid="mode-select">
+            <option value="logical">🧠 Logical — rational &amp; practical</option>
+            <option value="emotional">❤️ Emotional — feelings &amp; happiness</option>
+            <option value="savage">😈 Savage — brutally honest</option>
+          </select>
+        </div>
+        <button class="btn-primary" id="decideBtn" data-testid="decide-btn">Decide for me</button>
+      </div>
+
+      <!-- Thinking loader -->
+      <div class="thinking" id="thinking" aria-live="polite">
+        <div class="thinking-dots"><span></span><span></span><span></span></div>
+        <span id="thinkingMsg">Thinking hard so you don't have to...</span>
+      </div>
+
+      <!-- Error -->
+      <div class="error-msg" id="errorMsg" role="alert" aria-live="assertive"></div>
+
+      <!-- Results -->
+      <div id="results" aria-live="polite">
+        <p class="results-header" id="resultsHeader"></p>
+        <div class="results-grid">
+          <div class="option-card">
+            <h3 id="cardATitle">Option A</h3>
+            <div class="pros-cons pros"><h4>Pros</h4><ul id="prosA"></ul></div>
+            <div class="pros-cons cons"><h4>Cons</h4><ul id="consA"></ul></div>
+          </div>
+          <div class="option-card">
+            <h3 id="cardBTitle">Option B</h3>
+            <div class="pros-cons pros"><h4>Pros</h4><ul id="prosB"></ul></div>
+            <div class="pros-cons cons"><h4>Cons</h4><ul id="consB"></ul></div>
+          </div>
+        </div>
+        <div class="decision-card">
+          <div class="badge-row">
+            <span class="mode-badge"        id="modeBadge"></span>
+            <span class="personality-badge" id="personalityBadge"></span>
+            <span class="strength-badge"    id="strengthBadge"></span>
+          </div>
+          <p class="winner" id="decisionWinner"></p>
+          <h2>⚡ Final Decision</h2>
+          <p class="explanation" id="decisionExplanation"></p>
+          <p class="strength-note" id="strengthNote"></p>
+          <span class="decision-type-badge" id="decisionTypeBadge" style="display:none"></span>
+          <p class="decision-footer">At the end of the day, the choice is yours.</p>
+          <button class="bookmark-btn" id="bookmarkBtn" aria-label="Save decision" title="Save to favorites">🔖</button>
+        </div>
+
+        <div class="feedback-row" id="feedbackRow">
+          <span>Was this helpful?</span>
+          <button class="feedback-btn" id="thumbsUp"   aria-label="Helpful">👍</button>
+          <button class="feedback-btn" id="thumbsDown" aria-label="Not helpful">👎</button>
+        </div>
+      </div>
+
+      <!-- Recent decisions -->
+      <div class="recent-panel" id="recentPanel">
+        <h3>🕓 Recent Decisions</h3>
+        <div id="recentList"><p class="recent-empty">No decisions yet.</p></div>
+      </div>
+
+      <!-- Nudge section -->
+      <div class="nudge-section">
+        <button class="nudge-btn" id="nudgeBtn">🎲 What should I do right now?</button>
+        <div class="nudge-result" id="nudgeResult"></div>
+      </div>
+
+      <!-- Daily quote -->
+      <div class="quote-card" id="quoteCard">
+        <p class="quote-text"></p>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="quote-author"></span>
+          <button class="quote-refresh" id="quoteRefresh" aria-label="Next quote">↻ next</button>
+        </div>
+      </div>
+
+      <!-- Favorites panel -->
+      <div class="favorites-panel">
+        <h3>🔖 Saved Decisions</h3>
+        <div id="favoritesList"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Edit Profile Modal ── -->
+  <div class="modal-overlay" id="editModal" role="dialog" aria-modal="true" aria-label="Edit Profile">
+    <div class="modal">
+      <h2>✏️ Edit Profile</h2>
+      <div class="field">
+        <label for="editName">Name</label>
+        <input type="text" id="editName" placeholder="Your name" />
+      </div>
+      <div class="field">
+        <label>Personality Type</label>
+        <div class="personality-grid" id="editPersonalityGrid">
+          <div class="personality-option" data-value="ambitious"><span class="p-emoji">🚀</span><span class="p-name">Ambitious</span><span class="p-desc">Always chasing growth</span></div>
+          <div class="personality-option" data-value="chill"><span class="p-emoji">🌊</span><span class="p-name">Chill</span><span class="p-desc">Comfort over hustle</span></div>
+          <div class="personality-option" data-value="balanced"><span class="p-emoji">⚖️</span><span class="p-name">Balanced</span><span class="p-desc">Best of both worlds</span></div>
+          <div class="personality-option" data-value="disciplined"><span class="p-emoji">🎯</span><span class="p-name">Disciplined</span><span class="p-desc">Strict and structured</span></div>
+          <div class="personality-option" data-value="creative" style="grid-column: span 2;"><span class="p-emoji">🎨</span><span class="p-name">Creative</span><span class="p-desc">Exploratory and flexible</span></div>
+        </div>
+      </div>
+      <div class="error-msg" id="editError" role="alert"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="retakeQuizBtn">🔄 Retake Quiz</button>
+        <button class="btn-secondary" id="cancelEditBtn">Cancel</button>
+        <button class="btn-primary"   id="saveEditBtn" style="flex:1">Save</button>
+      </div>
+    </div>
+  </div>
+
+
+  <script>
+    // ── Personality config ────────────────────────────────────────────────────────
+    const PERSONALITY_CONFIG = {
+      ambitious: {
+        label: '🚀 Ambitious',
+        hint:  '🚀 Ambitious mode: productive choices get a boost',
+        // Biases: strongly prefer productive, penalise leisure
+        rankBoost: { productive: 2, neutral: 0, leisure: -2 },
+        explanationPrefix: {
+          logical:   (w) => `As someone who's always pushing forward, "${w}" is the obvious move. `,
+          emotional: (w) => `Your ambitious spirit knows "${w}" is where the real fulfilment lives. `,
+          savage:    (w) => `You're ambitious — so why are you even hesitating? "${w}". Go. `,
+        }
+      },
+      chill: {
+        label: '🌊 Chill',
+        hint:  '🌊 Chill mode: comfort and ease get priority',
+        rankBoost: { productive: -1, neutral: 1, leisure: 2 },
+        explanationPrefix: {
+          logical:   (w) => `For someone who values ease and flow, "${w}" is the lower-friction path. `,
+          emotional: (w) => `Your chill nature knows "${w}" is where the good vibes are. `,
+          savage:    (w) => `Even your inner critic agrees — "${w}" is the move for someone who doesn't need to prove anything. `,
+        }
+      },
+      balanced: {
+        label: '⚖️ Balanced',
+        hint:  '⚖️ Balanced mode: weighing both sides equally',
+        rankBoost: { productive: 0, neutral: 1, leisure: 0 },
+        explanationPrefix: {
+          logical:   (w) => `Weighing both sides carefully, "${w}" comes out ahead. `,
+          emotional: (w) => `Your balanced perspective sees "${w}" as the choice that honours both effort and wellbeing. `,
+          savage:    (w) => `You like balance — but even balanced people have to pick a side. It's "${w}". `,
+        }
+      },
+      disciplined: {
+        label: '🎯 Disciplined',
+        hint:  '🎯 Disciplined mode: structure and results above all',
+        rankBoost: { productive: 3, neutral: -1, leisure: -3 },
+        explanationPrefix: {
+          logical:   (w) => `Discipline means choosing what's right over what's easy. "${w}" is right. `,
+          emotional: (w) => `Your disciplined heart knows the satisfaction of "${w}" beats any short-term comfort. `,
+          savage:    (w) => `You're disciplined. You already know "${w}" is the answer. The fact you're here is the only embarrassing part. `,
+        }
+      },
+      creative: {
+        label: '🎨 Creative',
+        hint:  '🎨 Creative mode: exploring the unexpected angle',
+        rankBoost: { productive: 0, neutral: 2, leisure: 1 },
+        explanationPrefix: {
+          logical:   (w) => `Creatives thrive on exploration — and "${w}" opens more interesting doors. `,
+          emotional: (w) => `Your creative soul is drawn to "${w}" because it leaves room for something unexpected. `,
+          savage:    (w) => `You're creative — which means you know "${w}" is the more interesting story. Stop overthinking the boring option. `,
+        }
+      }
+    };
+
+    // ── Mode config ───────────────────────────────────────────────────────────────
+    const MODE_CONFIG = {
+      logical:   { label: '🧠 Logical' },
+      emotional: { label: '❤️ Emotional' },
+      savage:    { label: '😈 Savage' }
+    };
+
+    const SAVAGE_INTROS = [
+      `You already know the answer. You're just looking for permission. `,
+      `Let's be real — you made up your mind before opening this app. `,
+      `I'm going to tell you what you already know but won't admit. `,
+      `Okay, let's cut through the overthinking. Here's the truth: `,
+      `You came here for validation. Fine. Here it is, unfiltered: `,
+      `Spoiler: you already know. But sure, let's do this. `,
+    ];
+
+    // ── Keyword classification ────────────────────────────────────────────────────
+    const PRODUCTIVE_KEYWORDS = ['study','studying','work','working','gym','exercise','workout','read','reading','learn','learning','code','coding','project','practice','train','training','meditate','meditation','run','running','job','career','skill','course','class'];
+    const LEISURE_KEYWORDS    = ['netflix','sleep','sleeping','nap','napping','scroll','scrolling','gaming','game','games','youtube','tiktok','instagram','tv','chill','chilling','relax','relaxing','party','partying','drink','drinking','binge','hang out','hangout','lazy','procrastinate'];
+
+    function classify(text) {
+      const lower = text.toLowerCase();
+      const p = PRODUCTIVE_KEYWORDS.filter(k => lower.includes(k)).length;
+      const l = LEISURE_KEYWORDS.filter(k => lower.includes(k)).length;
+      if (p > l) return 'productive';
+      if (l > p) return 'leisure';
+      return 'neutral';
+    }
+
+    // ── Decision strength ─────────────────────────────────────────────────────────
+    function calcStrength(tA, tB) {
+      if ((tA === 'productive' && tB === 'leisure') || (tA === 'leisure' && tB === 'productive')) return 'strong';
+      if (tA === tB) return 'weak';
+      return 'moderate';
+    }
+
+    const STRENGTH_CONFIG = {
+      strong:   { label: '⚡ Strong Decision',   cls: 'strong' },
+      moderate: { label: '〰️ Moderate Decision', cls: 'moderate' },
+      weak:     { label: '🌫️ Weak Decision',     cls: 'weak' },
+    };
+
+    // ── Template pools ────────────────────────────────────────────────────────────
+    const TEMPLATES = {
+      productive: {
+        pros: [
+          o => `Choosing "${o}" is the kind of decision that compounds — small effort now, big payoff later`,
+          o => `"${o}" builds discipline, and discipline builds everything else`,
+          o => `Future you will look back on picking "${o}" and feel genuinely good about it`,
+          o => `"${o}" develops a skill or habit that stacks over time`,
+          o => `Every hour you put into "${o}" is an hour that works for you later`,
+          o => `"${o}" aligns with your goals, not just your current mood`,
+          o => `Doing "${o}" now means less stress, guilt, and catch-up later`,
+          o => `"${o}" is the kind of thing you're proud of after, not just during`,
+          o => `There's a version of you that made "${o}" a habit — that version is doing well`,
+          o => `"${o}" puts you ahead of where you were yesterday`,
+          o => `Hard to regret time spent on "${o}"`,
+          o => `"${o}" turns intention into actual, measurable progress`,
+        ],
+        cons: [
+          o => `"${o}" requires effort when motivation is nowhere to be found`,
+          o => `Starting "${o}" is often the hardest part — the activation energy is real`,
+          o => `"${o}" offers no instant gratification — results take time to show`,
+          o => `Staying consistent with "${o}" is genuinely difficult long-term`,
+          o => `You might resent "${o}" if you're already running on empty`,
+          o => `"${o}" takes time away from rest and things you actually enjoy right now`,
+          o => `Easy to half-ass "${o}" and get minimal benefit from it`,
+          o => `Progress with "${o}" is slow and hard to see day-to-day`,
+          o => `"${o}" can feel pointless before results start showing up`,
+          o => `Committing to "${o}" requires planning and mental energy upfront`,
+        ]
+      },
+      leisure: {
+        pros: [
+          o => `"${o}" is your brain asking for a break — and that's a legitimate request`,
+          o => `You deserve "${o}" — burnout is real and rest is part of the process`,
+          o => `"${o}" recharges your energy for everything that comes after`,
+          o => `"${o}" is low-effort, low-stress, and you'll actually follow through`,
+          o => `Sometimes "${o}" is exactly what this moment calls for`,
+          o => `"${o}" gives your mind a proper chance to decompress and reset`,
+          o => `There's genuine value in enjoying "${o}" — don't let anyone guilt you for it`,
+          o => `"${o}" can spark creativity when your mind is allowed to wander`,
+          o => `A well-rested person who did "${o}" outperforms a burnt-out one every time`,
+          o => `"${o}" requires no prep, no planning — just showing up`,
+          o => `Choosing "${o}" is an act of self-awareness, not weakness`,
+        ],
+        cons: [
+          o => `"${o}" makes it very easy to lose track of time — one hour becomes four`,
+          o => `You might feel unproductive or guilty after "${o}", even if you needed it`,
+          o => `"${o}" doesn't move the needle on any of your actual goals`,
+          o => `The guilt trip that follows "${o}" can be annoyingly persistent`,
+          o => `"${o}" can quietly become a default escape that's hard to break`,
+          o => `The dopamine hit from "${o}" fades faster than you'd like`,
+          o => `"${o}" doesn't solve whatever you're actually avoiding`,
+          o => `Hard to feel proud of "${o}" at the end of the day`,
+          o => `The opportunity cost of "${o}" adds up over weeks and months`,
+          o => `"${o}" reinforces the comfort zone — which isn't always where growth happens`,
+        ]
+      },
+      neutral: {
+        pros: [
+          o => `"${o}" could be a solid choice — context matters and yours might favor it`,
+          o => `There's a real upside to "${o}" that's easy to overlook at first`,
+          o => `"${o}" might surprise you with how well it plays out`,
+          o => `Choosing "${o}" keeps your options reasonably open`,
+          o => `"${o}" is flexible — easy to course-correct if it's not working`,
+          o => `"${o}" might be exactly what this particular moment calls for`,
+          o => `Sometimes the less obvious choice like "${o}" turns out to be the right one`,
+          o => `"${o}" doesn't lock you into anything you can't walk back`,
+          o => `There's something to be said for just committing to "${o}" and seeing where it goes`,
+        ],
+        cons: [
+          o => `The outcome of "${o}" is genuinely uncertain — it could go either way`,
+          o => `"${o}" doesn't have a clear edge over the alternative`,
+          o => `It's hard to predict how you'll feel about "${o}" once you're in it`,
+          o => `"${o}" requires more thought before you can fully commit`,
+          o => `No strong signal that "${o}" is the right call right now`,
+          o => `"${o}" might leave you feeling like you settled`,
+          o => `The ambiguity around "${o}" makes it hard to plan around`,
+          o => `You might second-guess "${o}" regardless of how it turns out`,
+          o => `"${o}" is neither exciting nor obviously practical — which is its own problem`,
+        ]
+      }
+    };
+
+    // ── Decision explanation templates ────────────────────────────────────────────
+    const DECISION_TEMPLATES = {
+      logical: {
+        productiveWins: [
+          (w, l) => `"${w}" is the objectively better choice. It builds long-term value while "${l}" just burns time.`,
+          (w, l) => `Logically, "${w}" has a higher return on investment. "${l}" offers nothing measurable.`,
+          (w, l) => `The data is clear: "${w}" moves you forward. "${l}" keeps you exactly where you are.`,
+          (w, l) => `From a cost-benefit standpoint, "${w}" wins. The opportunity cost of "${l}" is too high.`,
+          (w, l) => `"${w}" compounds over time. "${l}" doesn't. The rational choice is obvious.`,
+        ],
+        leisureWins: [
+          (w, l) => `Rest is a legitimate productivity strategy. "${w}" prevents burnout better than forcing "${l}".`,
+          (w, l) => `Recovery time is not wasted time. "${w}" is the rational choice to sustain long-term output.`,
+          (w, l) => `Forcing "${l}" when you're depleted yields diminishing returns. "${w}" is the smarter call right now.`,
+        ],
+        neutralWins: [
+          (w, l) => `On balance, "${w}" edges out "${l}" based on available context.`,
+          (w, l) => `Neither is perfect, but "${w}" has a slight logical advantage here.`,
+          (w, l) => `Without strong signals either way, "${w}" is the marginally better bet.`,
+        ]
+      },
+      emotional: {
+        productiveWins: [
+          (w, l) => `Deep down, you know "${w}" will make you feel proud of yourself. That feeling is worth more than the comfort of "${l}".`,
+          (w, l) => `Your future self will feel so much better having chosen "${w}". Go with your heart — it's pointing the right way.`,
+          (w, l) => `There's a version of you that chose "${w}" and felt amazing about it. Be that person.`,
+          (w, l) => `The pride you'll feel after "${w}" outlasts any comfort "${l}" could offer.`,
+        ],
+        leisureWins: [
+          (w, l) => `You need this. "${w}" is your soul asking for a break. You can't pour from an empty cup.`,
+          (w, l) => `Happiness matters. "${w}" is what your heart actually wants right now, and that's completely valid.`,
+          (w, l) => `Rest isn't laziness — it's self-love. "${w}" is the emotionally healthy choice today.`,
+          (w, l) => `Joy is not a reward you have to earn. "${w}" is allowed, and you deserve it.`,
+        ],
+        neutralWins: [
+          (w, l) => `Your gut is leaning toward "${w}" — trust that feeling.`,
+          (w, l) => `"${w}" just feels right. Sometimes that's all the reason you need.`,
+          (w, l) => `There's something about "${w}" that resonates. Don't overthink it — go with it.`,
+        ]
+      },
+      savage: {
+        productiveWins: [
+          (w, l) => `"${l}"? Really? You already know that's just procrastination with extra steps. Do "${w}" and stop lying to yourself.`,
+          (w, l) => `Choosing "${l}" is future-you's problem. Present-you needs to pick "${w}" and get it together.`,
+          (w, l) => `You didn't come here to be told to pick "${l}". You know the answer is "${w}". Stop stalling.`,
+          (w, l) => `"${l}" is a great choice if your goal is to feel vaguely bad about yourself later. "${w}" it is.`,
+        ],
+        leisureWins: [
+          (w, l) => `Look, you're clearly not going to do "${l}" properly in this state anyway. Do "${w}" and at least be honest about it.`,
+          (w, l) => `You've already mentally checked out. "${w}" it is — just own it instead of pretending otherwise.`,
+          (w, l) => `You were going to pick "${w}" anyway. We both know it. Stop performing the internal debate.`,
+        ],
+        neutralWins: [
+          (w, l) => `Both options are fine. You're overthinking this. Just pick "${w}" and move on with your life.`,
+          (w, l) => `The fact that you need an app to decide between these says a lot. Go with "${w}".`,
+          (w, l) => `Neither of these is life-or-death. "${w}". Done. Next problem.`,
+          (w, l) => `You've spent more time deciding than either option would actually take. "${w}". Go.`,
+        ]
+      }
+    };
+
+    // ── Utilities ─────────────────────────────────────────────────────────────────
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    const pickN = (arr, n) => shuffle(arr).slice(0, n);
+
+    function generateProsCons(option, type) {
+      const pool = TEMPLATES[type];
+      return {
+        pros: pickN(pool.pros, 3).map(fn => fn(option)),
+        cons: pickN(pool.cons, 3).map(fn => fn(option))
+      };
+    }
+
+    // ── Decision logic (personality + quiz aware) ────────────────────────────────
+    function makeDecision(optionA, optionB, typeA, typeB, mode, personality) {
+      const baseRank = { productive: 2, neutral: 1, leisure: 0 };
+      // Use dynamic boost if quiz weights exist, else fall back to config
+      const boost = currentProfile?.quizWeights
+        ? computeRankBoost(personality, currentProfile.quizWeights)
+        : PERSONALITY_CONFIG[personality].rankBoost;
+      const rankA     = baseRank[typeA] + boost[typeA];
+      const rankB     = baseRank[typeB] + boost[typeB];
+
+      let winner, loser, scenario;
+
+      if (mode === 'logical' || mode === 'savage') {
+        // Logical & savage: rank-based, personality shifts the weights
+        if (rankA >= rankB) { winner = optionA; loser = optionB; }
+        else                { winner = optionB; loser = optionA; }
+        const winType = winner === optionA ? typeA : typeB;
+        scenario = rankA !== rankB
+          ? (winType === 'productive' ? 'productiveWins' : winType === 'leisure' ? 'leisureWins' : 'neutralWins')
+          : 'neutralWins';
+      } else {
+        // Emotional: personality-boosted rank still applies but leisure/comfort gets extra weight for chill/creative
+        if      (typeA === 'leisure'    && typeB !== 'leisure'    && boost.leisure >= 0)    { winner = optionA; loser = optionB; scenario = 'leisureWins'; }
+        else if (typeB === 'leisure'    && typeA !== 'leisure'    && boost.leisure >= 0)    { winner = optionB; loser = optionA; scenario = 'leisureWins'; }
+        else if (typeA === 'productive' && typeB !== 'productive' && boost.productive >= 0) { winner = optionA; loser = optionB; scenario = 'productiveWins'; }
+        else if (typeB === 'productive' && typeA !== 'productive' && boost.productive >= 0) { winner = optionB; loser = optionA; scenario = 'productiveWins'; }
+        else if (rankA >= rankB) { winner = optionA; loser = optionB; scenario = 'neutralWins'; }
+        else                     { winner = optionB; loser = optionA; scenario = 'neutralWins'; }
+      }
+
+      // Build explanation: personality prefix + mode template
+      const prefix = PERSONALITY_CONFIG[personality].explanationPrefix[mode](winner);
+      let body = pick(DECISION_TEMPLATES[mode][scenario])(winner, loser);
+
+      // Savage: 40% chance to prepend a permission-slip intro
+      if (mode === 'savage' && Math.random() < 0.4) body = pick(SAVAGE_INTROS) + body;
+
+      return {
+        winner: winner === optionA ? 'Option A' : 'Option B',
+        explanation: prefix + body
+      };
+    }
+
+    // ── Typing effect ─────────────────────────────────────────────────────────────
+    function typeText(el, text, speed = 18) {
+      return new Promise(resolve => {
+        el.textContent = '';
+        const cursor = document.createElement('span');
+        cursor.className = 'typing-cursor';
+        el.appendChild(cursor);
+        let i = 0;
+        const iv = setInterval(() => {
+          el.insertBefore(document.createTextNode(text[i++]), cursor);
+          if (i >= text.length) { clearInterval(iv); cursor.remove(); resolve(); }
+        }, speed);
+      });
+    }
+
+    // ── UI helpers ────────────────────────────────────────────────────────────────
+    function renderList(ulEl, items) {
+      ulEl.innerHTML = '';
+      items.forEach(item => { const li = document.createElement('li'); li.textContent = item; ulEl.appendChild(li); });
+    }
+
+    function setInputError(id, on) { document.getElementById(id).classList.toggle('input-error', on); }
+
+    function showError(id, msg) {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      el.classList.add('visible');
+    }
+
+    function clearDecideError() {
+      document.getElementById('errorMsg').classList.remove('visible');
+      setInputError('optionA', false);
+      setInputError('optionB', false);
+    }
+
+    function setThinking(on, mode) {
+      const msgs = {
+        savage:    ['Judging your life choices...', 'Preparing brutal honesty...', 'Consulting my inner critic...'],
+        emotional: ['Feeling into this...', 'Consulting the heart...', 'Checking the vibes...'],
+        logical:   ['Running the numbers...', 'Analyzing options...', 'Calculating...']
+      };
+      if (on) document.getElementById('thinkingMsg').textContent = pick(msgs[mode] || msgs.logical);
+      document.getElementById('thinking').classList.toggle('visible', on);
+      document.getElementById('decideBtn').disabled = on;
+    }
+
+    // ── Recent decisions — localStorage only ─────────────────────────────────────
+    const RECENT_MAX = 5;
+
+    function recentKey(name) {
+      return `dm_recent_${(name || '').trim().toLowerCase()}`;
+    }
+
+    function saveRecent(entry, name) {
+      const key  = recentKey(name || currentProfile?.name);
+      const list = loadRecent(name || currentProfile?.name);
+      list.unshift({
+        optionA:         entry.optionA,
+        optionB:         entry.optionB,
+        winner:          entry.winner,
+        modeLabel:       entry.modeLabel,
+        personalityLabel: entry.personalityLabel
+      });
+      localStorage.setItem(key, JSON.stringify(list.slice(0, RECENT_MAX)));
+    }
+
+    function loadRecent(name) {
+      try { return JSON.parse(localStorage.getItem(recentKey(name || currentProfile?.name))) || []; }
+      catch { return []; }
+    }
+
+    function renderRecent(name) {
+      const list = loadRecent(name || currentProfile?.name);
+      const el   = document.getElementById('recentList');
+      if (!list.length) { el.innerHTML = '<p class="recent-empty">No decisions yet.</p>'; return; }
+      el.innerHTML = list.map(d => `
+        <div class="recent-item">
+          <div class="recent-options">
+            <span>${d.optionA}</span> vs <span>${d.optionB}</span>
+          </div>
+          <div class="recent-meta">
+            <span class="recent-winner">→ ${d.winner}</span>
+            <span class="recent-mode">${d.modeLabel}</span>
+            <span class="recent-mode">${d.personalityLabel}</span>
+          </div>
+        </div>`).join('');
+    }
+
+    // ── Feedback ──────────────────────────────────────────────────────────────────
+    const FEEDBACK_KEY = 'dm_feedback';
+
+    function resetFeedback() {
+      document.getElementById('thumbsUp').classList.remove('active-up');
+      document.getElementById('thumbsDown').classList.remove('active-down');
+      document.getElementById('thumbsUp').disabled   = false;
+      document.getElementById('thumbsDown').disabled = false;
+    }
+
+    function recordFeedback(value) {
+      const history = JSON.parse(localStorage.getItem(FEEDBACK_KEY) || '[]');
+      history.unshift({ value, ts: Date.now() });
+      localStorage.setItem(FEEDBACK_KEY, JSON.stringify(history.slice(0, 50)));
+      document.getElementById('thumbsUp').disabled   = true;
+      document.getElementById('thumbsDown').disabled = true;
+      if (value === 'up')   document.getElementById('thumbsUp').classList.add('active-up');
+      if (value === 'down') document.getElementById('thumbsDown').classList.add('active-down');
+    }
+
+    document.getElementById('thumbsUp').addEventListener('click',   () => recordFeedback('up'));
+    document.getElementById('thumbsDown').addEventListener('click', () => recordFeedback('down'));
+
+    // ── Quiz definition ───────────────────────────────────────────────────────────
+    // Each answer adds weights to personality traits.
+    // Traits: ambitious, chill, disciplined, creative, balanced
+    const QUIZ_QUESTIONS = [
+      {
+        q: 'It\'s Sunday afternoon. What sounds most appealing?',
+        options: [
+          { text: '📚 Work on a side project or skill',       weights: { ambitious: 2, disciplined: 1 } },
+          { text: '🛋️ Relax, watch something, do nothing',   weights: { chill: 2, balanced: 1 } },
+          { text: '🎨 Make something creative or explore',    weights: { creative: 2, balanced: 1 } },
+          { text: '📋 Plan and prep for the week ahead',      weights: { disciplined: 2, ambitious: 1 } },
+        ]
+      },
+      {
+        q: 'When you have a big decision to make, you usually…',
+        options: [
+          { text: '📊 Make a pros/cons list and analyse it',  weights: { disciplined: 2, balanced: 1 } },
+          { text: '💭 Go with your gut feeling',              weights: { chill: 1, creative: 2 } },
+          { text: '🚀 Ask: which option moves me forward?',   weights: { ambitious: 2, disciplined: 1 } },
+          { text: '⚖️ Sleep on it and see how I feel',        weights: { balanced: 2, chill: 1 } },
+        ]
+      },
+      {
+        q: 'Your ideal version of "a productive day" looks like…',
+        options: [
+          { text: '✅ Crushed my to-do list, hit my goals',   weights: { disciplined: 2, ambitious: 2 } },
+          { text: '😌 Felt good, rested, no stress',          weights: { chill: 2, balanced: 1 } },
+          { text: '💡 Had a creative breakthrough or idea',   weights: { creative: 2, balanced: 1 } },
+          { text: '🔄 Made steady progress without burnout',  weights: { balanced: 2, disciplined: 1 } },
+        ]
+      },
+      {
+        q: 'When someone tells you to "just relax", you feel…',
+        options: [
+          { text: '😤 Frustrated — there\'s always more to do', weights: { ambitious: 2, disciplined: 1 } },
+          { text: '😌 Relieved — that\'s exactly what I need',  weights: { chill: 2, balanced: 1 } },
+          { text: '🤔 Conflicted — depends on the context',     weights: { balanced: 2, creative: 1 } },
+          { text: '🎨 Inspired — free time sparks ideas',       weights: { creative: 2, chill: 1 } },
+        ]
+      }
+    ];
+
+    // Compute dynamic rankBoost from quiz weights + base personality
+    function computeRankBoost(personality, quizWeights) {
+      // Base boosts from personality config
+      const base = { ...PERSONALITY_CONFIG[personality].rankBoost };
+
+      // Normalise quiz weights to a -2..+2 scale
+      const total = Object.values(quizWeights).reduce((s, v) => s + v, 0) || 1;
+      const norm  = {};
+      for (const [k, v] of Object.entries(quizWeights)) norm[k] = (v / total) * 10;
+
+      // Map trait scores → productive/leisure/neutral boosts
+      const productiveScore = (norm.ambitious || 0) + (norm.disciplined || 0);
+      const leisureScore    = (norm.chill || 0);
+      const neutralScore    = (norm.balanced || 0) + (norm.creative || 0);
+
+      const maxScore = Math.max(productiveScore, leisureScore, neutralScore) || 1;
+
+      return {
+        productive: base.productive + Math.round((productiveScore / maxScore) * 2),
+        leisure:    base.leisure    + Math.round((leisureScore    / maxScore) * 2),
+        neutral:    base.neutral    + Math.round((neutralScore    / maxScore) * 2),
+      };
+    }
+
+    // ── Profile helpers ───────────────────────────────────────────────────────────
+    function saveProfile(name, personality, quizAnswers, quizWeights) {
+      localStorage.setItem('dm_profile', JSON.stringify({ name, personality, quizAnswers: quizAnswers || [], quizWeights: quizWeights || {} }));
+    }
+
+    function loadProfile() {
+      try { return JSON.parse(localStorage.getItem('dm_profile')); } catch { return null; }
+    }
+
+    function applyProfile(name, personality) {
+      const cfg = PERSONALITY_CONFIG[personality];
+      document.getElementById('profileAvatar').textContent = name.charAt(0).toUpperCase();
+      document.getElementById('profileName').textContent   = `Welcome, ${name}`;
+      document.getElementById('profileType').textContent   = cfg.label;
+      document.getElementById('personalityHint').textContent = cfg.hint;
+      document.getElementById('personalityBadge').textContent = cfg.label;
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    // ── Personality grid selection ────────────────────────────────────────────────
+    function initPersonalityGrid(gridId, defaultValue) {
+      const grid = document.getElementById(gridId);
+      let selected = defaultValue || null;
+      grid.querySelectorAll('.personality-option').forEach(opt => {
+        opt.classList.toggle('selected', opt.dataset.value === selected);
+        opt.addEventListener('click', () => {
+          grid.querySelectorAll('.personality-option').forEach(o => o.classList.remove('selected'));
+          opt.classList.add('selected');
+          selected = opt.dataset.value;
+        });
+      });
+      return { getSelected: () => selected };
+    }
+
+    // ── Onboarding multi-step ─────────────────────────────────────────────────────
+    let onboardingName = '';
+    let onboardingPersonality = '';
+    let quizAnswers = [];   // index of chosen option per question
+    let welcomeGrid;
+
+    function goToStep(n) {
+      document.querySelectorAll('.step').forEach((s, i) => s.classList.toggle('active', i === n));
+      document.querySelectorAll('.step-dot').forEach((d, i) => {
+        d.classList.toggle('active', i === n);
+        d.classList.toggle('done',   i < n);
+      });
+    }
+
+    function buildQuiz() {
+      const container = document.getElementById('quizContainer');
+      container.innerHTML = '';
+      QUIZ_QUESTIONS.forEach((q, qi) => {
+        const block = document.createElement('div');
+        block.className = 'quiz-question';
+        block.innerHTML = `<p>${qi + 1}. ${q.q}</p><div class="quiz-options" id="qopts${qi}"></div>`;
+        container.appendChild(block);
+        q.options.forEach((opt, oi) => {
+          const btn = document.createElement('button');
+          btn.className = 'quiz-option';
+          btn.textContent = opt.text;
+          btn.dataset.qi = qi;
+          btn.dataset.oi = oi;
+          if (quizAnswers[qi] === oi) btn.classList.add('selected');
+          btn.addEventListener('click', () => {
+            document.querySelectorAll(`#qopts${qi} .quiz-option`).forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            quizAnswers[qi] = oi;
+            updateQuizPreview();
+          });
+          document.getElementById(`qopts${qi}`).appendChild(btn);
+        });
+      });
+    }
+
+    function calcQuizWeights() {
+      const weights = { ambitious: 0, chill: 0, disciplined: 0, creative: 0, balanced: 0 };
+      quizAnswers.forEach((oi, qi) => {
+        if (oi === undefined || oi === null) return;
+        const w = QUIZ_QUESTIONS[qi].options[oi].weights;
+        for (const [k, v] of Object.entries(w)) weights[k] = (weights[k] || 0) + v;
+      });
+      return weights;
+    }
+
+    function updateQuizPreview() {
+      const answered = quizAnswers.filter(a => a !== undefined).length;
+      if (answered < 2) { document.getElementById('quizPreview').style.display = 'none'; return; }
+      const weights = calcQuizWeights();
+      const total   = Object.values(weights).reduce((s, v) => s + v, 0) || 1;
+      const traits  = Object.entries(weights).sort((a, b) => b[1] - a[1]);
+      const preview = document.getElementById('quizPreview');
+      preview.style.display = 'flex';
+      preview.innerHTML = '<div style="font-size:0.72rem;color:#64748b;margin-bottom:0.3rem">Trait breakdown so far</div>' +
+        traits.map(([trait, val]) => {
+          const pct = Math.round((val / total) * 100);
+          const emoji = { ambitious:'🚀', chill:'🌊', disciplined:'🎯', creative:'🎨', balanced:'⚖️' }[trait];
+          return `<div class="trait-row">
+            <span>${emoji} ${trait}</span>
+            <div class="trait-bar-wrap"><div class="trait-bar" style="width:${pct}%"></div></div>
+            <span>${pct}%</span>
+          </div>`;
+        }).join('');
+    }
+
+    // ── Init ──────────────────────────────────────────────────────────────────────
+    let editGrid;
+    let currentProfile = loadProfile();
+
+    if (currentProfile) {
+      applyProfile(currentProfile.name, currentProfile.personality);
+      showScreen('appScreen');
+      renderRecent();
+    }
+
+    welcomeGrid = initPersonalityGrid('personalityGrid', null);
+    editGrid    = initPersonalityGrid('editPersonalityGrid', currentProfile?.personality);
+    buildQuiz();
+
+    // Step 0 → 1
+    document.getElementById('step0Next').addEventListener('click', () => {
+      const name = document.getElementById('inputName').value.trim();
+      document.getElementById('step0Error').classList.remove('visible');
+      if (!name) { showError('step0Error', 'Please enter your name.'); return; }
+      onboardingName = name;
+      goToStep(1);
+    });
+
+    document.getElementById('inputName').addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('step0Next').click();
+    });
+
+    // Step 1 → 2
+    document.getElementById('step1Next').addEventListener('click', () => {
+      const p = welcomeGrid.getSelected();
+      document.getElementById('step1Error').classList.remove('visible');
+      if (!p) { showError('step1Error', 'Please select a personality type.'); return; }
+      onboardingPersonality = p;
+      goToStep(2);
+      updateQuizPreview();
+    });
+
+    document.getElementById('step1Back').addEventListener('click', () => goToStep(0));
+
+    // Step 2 → finish
+    document.getElementById('step2Finish').addEventListener('click', () => {
+      document.getElementById('step2Error').classList.remove('visible');
+      const answered = quizAnswers.filter(a => a !== undefined).length;
+      if (answered < QUIZ_QUESTIONS.length) {
+        showError('step2Error', `Please answer all ${QUIZ_QUESTIONS.length} questions.`); return;
+      }
+      const weights = calcQuizWeights();
+      saveProfile(onboardingName, onboardingPersonality, quizAnswers, weights);
+      currentProfile = loadProfile();
+      applyProfile(onboardingName, onboardingPersonality);
+      editGrid = initPersonalityGrid('editPersonalityGrid', onboardingPersonality);
+      showScreen('appScreen');
+      renderRecent();
+    });
+
+    document.getElementById('step2Back').addEventListener('click', () => goToStep(1));
+
+    // ── Edit profile ──────────────────────────────────────────────────────────────
+    document.getElementById('editProfileBtn').addEventListener('click', () => {
+      document.getElementById('editName').value = currentProfile.name;
+      editGrid = initPersonalityGrid('editPersonalityGrid', currentProfile.personality);
+      document.getElementById('editError').classList.remove('visible');
+      document.getElementById('editModal').classList.add('visible');
+    });
+
+    document.getElementById('cancelEditBtn').addEventListener('click', () => {
+      document.getElementById('editModal').classList.remove('visible');
+    });
+
+    document.getElementById('editModal').addEventListener('click', e => {
+      if (e.target === document.getElementById('editModal'))
+        document.getElementById('editModal').classList.remove('visible');
+    });
+
+    document.getElementById('retakeQuizBtn').addEventListener('click', () => {
+      document.getElementById('editModal').classList.remove('visible');
+      // Pre-fill name and personality from current profile, reset quiz answers
+      onboardingName        = currentProfile.name;
+      onboardingPersonality = currentProfile.personality;
+      quizAnswers           = [];
+      document.getElementById('inputName').value = onboardingName;
+      welcomeGrid = initPersonalityGrid('personalityGrid', onboardingPersonality);
+      buildQuiz();
+      goToStep(2);   // jump straight to quiz step
+      showScreen('welcomeScreen');
+    });
+
+    document.getElementById('saveEditBtn').addEventListener('click', () => {
+      const name        = document.getElementById('editName').value.trim();
+      const personality = editGrid.getSelected();
+
+      if (!name)        { showError('editError', 'Please enter your name.'); return; }
+      if (!personality) { showError('editError', 'Please select a personality type.'); return; }
+
+      // If name changed → treat as new user (fresh history, keep quiz weights)
+      const nameChanged = name.toLowerCase() !== (currentProfile?.name || '').toLowerCase();
+      saveProfile(name, personality, currentProfile?.quizAnswers, currentProfile?.quizWeights);
+      currentProfile = loadProfile();
+      applyProfile(name, personality);
+      document.getElementById('editModal').classList.remove('visible');
+      document.getElementById('results').classList.remove('visible');
+
+      // Reload history for the (possibly new) user
+      renderRecent(name);
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast(nameChanged ? '✅ New profile created' : '✅ Profile updated');
+    });
+
+    // ── Decide ────────────────────────────────────────────────────────────────────
+    async function decide() {
+      clearDecideError();
+      document.getElementById('results').classList.remove('visible');
+
+      const optionA = document.getElementById('optionA').value.trim();
+      const optionB = document.getElementById('optionB').value.trim();
+      const mode    = document.getElementById('mode').value;
+
+      if (!optionA && !optionB) {
+        setInputError('optionA', true); setInputError('optionB', true);
+        showError('errorMsg', 'Please enter both options before deciding.'); return;
+      }
+      if (!optionA) { setInputError('optionA', true); showError('errorMsg', 'Please enter Option A.'); return; }
+      if (!optionB) { setInputError('optionB', true); showError('errorMsg', 'Please enter Option B.'); return; }
+      if (optionA.toLowerCase() === optionB.toLowerCase()) {
+        setInputError('optionA', true); setInputError('optionB', true);
+        showError('errorMsg', 'Pick two different options — these look the same.'); return;
+      }
+
+      const personality = currentProfile.personality;
+      const typeA       = classify(optionA);
+      const typeB       = classify(optionB);
+      const strength    = calcStrength(typeA, typeB);
+      const resultA     = generateProsCons(optionA, typeA);
+      const resultB     = generateProsCons(optionB, typeB);
+      const decision    = makeDecision(optionA, optionB, typeA, typeB, mode, personality);
+
+      setThinking(true, mode);
+      await new Promise(r => setTimeout(r, mode === 'savage' ? 1600 : 800));
+      setThinking(false, mode);
+
+      // Render results
+      document.getElementById('cardATitle').textContent = `Option A: ${optionA}`;
+      document.getElementById('cardBTitle').textContent = `Option B: ${optionB}`;
+      renderList(document.getElementById('prosA'), resultA.pros);
+      renderList(document.getElementById('consA'), resultA.cons);
+      renderList(document.getElementById('prosB'), resultB.pros);
+      renderList(document.getElementById('consB'), resultB.cons);
+
+      document.getElementById('modeBadge').textContent = MODE_CONFIG[mode].label;
+      document.getElementById('personalityBadge').textContent = PERSONALITY_CONFIG[personality].label;
+
+      const sc = STRENGTH_CONFIG[strength];
+      const badge = document.getElementById('strengthBadge');
+      badge.textContent = sc.label;
+      badge.className   = `strength-badge ${sc.cls}`;
+
+      // Personality influence note
+      const boosts      = currentProfile?.quizWeights
+        ? computeRankBoost(personality, currentProfile.quizWeights)
+        : PERSONALITY_CONFIG[personality].rankBoost;
+      const favoredType = boosts.productive >= boosts.leisure && boosts.productive >= boosts.neutral
+        ? 'productive'
+        : boosts.leisure >= boosts.productive && boosts.leisure >= boosts.neutral
+        ? 'leisure'
+        : 'neutral';
+      document.getElementById('strengthNote').textContent =
+        `Your ${PERSONALITY_CONFIG[personality].label} profile slightly favored ${favoredType} choices.`;
+
+      document.getElementById('decisionWinner').textContent  = `→ Go with ${decision.winner}`;
+      document.getElementById('resultsHeader').textContent   = `Analysis complete · ${MODE_CONFIG[mode].label} · ${PERSONALITY_CONFIG[personality].label}`;
+
+      const results = document.getElementById('results');
+      results.classList.add('visible');
+      results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      await typeText(
+        document.getElementById('decisionExplanation'),
+        decision.explanation,
+        mode === 'savage' ? 22 : 16
+      );
+
+      // Save and render recent decisions
+      saveRecent({
+        optionA,
+        optionB,
+        winner:           decision.winner,
+        modeLabel:        MODE_CONFIG[mode].label,
+        personalityLabel: PERSONALITY_CONFIG[personality].label,
+      });
+      renderRecent();
+      resetFeedback();
+      resetOverthinkMeter();
+      showDecisionTypeBadge(mode, strength);
+      showToast('✅ Decision generated!', 'success');
+    }
+
+    document.getElementById('decideBtn').addEventListener('click', decide);
+
+    ['optionA', 'optionB'].forEach(id => {
+      document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') decide(); });
+      document.getElementById(id).addEventListener('input',   () => setInputError(id, false));
+    });
+
+  </script>
+
+  <script src="js/auth.js"></script>
+  <script src="js/genz.js"></script>
+  <script>
+    // ── Theme & init ──────────────────────────────────────────────────────────
+    initThemeToggle();
+    document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+
+    // ── Show nav when on app screen ───────────────────────────────────────────
+    const _origShowScreen = showScreen;
+    function showScreen(id) {
+      _origShowScreen(id);
+      const nav = document.getElementById('appNav');
+      if (nav) nav.style.display = id === 'appScreen' ? 'flex' : 'none';
+    }
+
+    // ── Logout ────────────────────────────────────────────────────────────────
+    document.getElementById('logoutBtn')?.addEventListener('click', () => {
+      if (typeof logout === 'function') logout();
+      else window.location.href = 'pages/login.html';
+    });
+
+    // ── Focus mode ────────────────────────────────────────────────────────────
+    document.getElementById('focusToggle')?.addEventListener('click', toggleFocusMode);
+
+    // ── Gen Z features init ───────────────────────────────────────────────────
+    renderMoodBar('moodBarContainer');
+    updateOverthinkMeter();
+
+    // Nudge
+    document.getElementById('nudgeBtn')?.addEventListener('click', () => {
+      const el = document.getElementById('nudgeResult');
+      if (!el) return;
+      el.style.opacity = '0';
+      setTimeout(() => {
+        el.textContent = getRandomNudge();
+        el.style.opacity = '1';
+        el.style.transition = 'opacity 0.3s ease';
+      }, 150);
+    });
+
+    // Quote
+    renderQuote('quoteCard');
+    document.getElementById('quoteRefresh')?.addEventListener('click', () => {
+      nextQuote(); renderQuote('quoteCard');
+    });
+
+    // Bookmark
+    document.getElementById('bookmarkBtn')?.addEventListener('click', () => {
+      const winner = document.getElementById('decisionWinner').textContent.replace('→ Go with ', '');
+      const optA   = document.getElementById('cardATitle').textContent.replace('Option A: ', '');
+      const optB   = document.getElementById('cardBTitle').textContent.replace('Option B: ', '');
+      const name   = currentProfile?.name || currentUser() || 'guest';
+      const saved  = saveFavorite(name, { optionA: optA, optionB: optB, winner });
+      document.getElementById('bookmarkBtn').classList.toggle('saved', saved);
+      showToast(saved ? '🔖 Saved to favorites!' : 'Already saved!', saved ? 'success' : 'info');
+      renderFavorites('favoritesList', name);
+    });
+
+    // Render favorites on load
+    if (currentProfile) renderFavorites('favoritesList', currentProfile.name);
+
+    // Decision type badge helper
+    function showDecisionTypeBadge(mode, strength) {
+      const badge = document.getElementById('decisionTypeBadge');
+      if (!badge) return;
+      badge.textContent = getDecisionType(mode, strength);
+      badge.style.display = 'inline-flex';
+    }
+
+    // Override decide to add Gen Z hooks
+    const _origDecide = decide;
+    async function decide() {
+      incrementOverthink();
+      // Reset bookmark state
+      const bBtn = document.getElementById('bookmarkBtn');
+      if (bBtn) bBtn.classList.remove('saved');
+      const badge = document.getElementById('decisionTypeBadge');
+      if (badge) badge.style.display = 'none';
+      await _origDecide();
+    }
+    document.getElementById('decideBtn').removeEventListener('click', _origDecide);
+    document.getElementById('decideBtn').addEventListener('click', decide);
+  </script>
+</body>
+</html>

@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Decision Maker for Overthinkers</title>
+  <style>
+/* ── DESIGN TOKENS ─────────────────────────────────────────────────────────── */
+:root {
+  --bg:#080b14;--bg-card:#0f1420;--bg-glass:rgba(15,20,32,0.75);--bg-input:#0a0e1a;
+  --border:rgba(99,102,241,0.18);--border-hover:rgba(139,92,246,0.45);
+  --text:#f0f4ff;--text-muted:#94a3b8;--text-dim:#4a5568;
+  --accent:#818cf8;--accent-2:#c084fc;--accent-3:#f472b6;
+  --success:#34d399;--error:#f87171;--warning:#fbbf24;
+  --r-sm:8px;--r-md:14px;--r-lg:20px;--r-xl:28px;
+  --shadow:0 8px 32px rgba(0,0,0,0.4),0 1px 0 rgba(255,255,255,0.04) inset;
+  --t:0.22s cubic-bezier(0.4,0,0.2,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter','Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse 80% 60% at 20% -10%,rgba(99,102,241,0.07) 0%,transparent 60%),radial-gradient(ellipse 60% 50% at 80% 110%,rgba(192,132,252,0.06) 0%,transparent 55%);pointer-events:none}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* ── PAGES ── */
+.page{display:none;min-height:100vh;flex-direction:column;align-items:center}
+.page.active{display:flex;animation:fadeIn 0.3s ease both}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeInScale{from{opacity:0;transform:scale(0.95) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes bounce{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-8px);opacity:1}}
+@keyframes popIn{0%{transform:scale(0.5);opacity:0}70%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+@keyframes gradShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes blink{50%{opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── NAV ── */
+.nav{width:100%;background:rgba(8,11,20,0.9);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.nav-inner{max-width:900px;margin:0 auto;padding:.9rem 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-logo{font-size:1rem;font-weight:800;background:linear-gradient(135deg,#a5b4fc,#c084fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;text-decoration:none;cursor:pointer}
+.nav-links{display:flex;align-items:center;gap:.25rem;flex-wrap:wrap}
+.nav-link{color:var(--text-dim);font-size:.82rem;text-decoration:none;padding:.35rem .65rem;border-radius:var(--r-sm);transition:color var(--t),background var(--t);background:none;border:none;cursor:pointer;font-family:inherit}
+.nav-link:hover,.nav-link.active{color:var(--text);background:rgba(129,140,248,0.08)}
+.nav-link.active{color:var(--accent)}
+.nav-btn{background:linear-gradient(135deg,#818cf8,#c084fc);color:#fff;font-size:.82rem;font-weight:600;padding:.4rem 1rem;border-radius:var(--r-sm);text-decoration:none;border:none;cursor:pointer;font-family:inherit;transition:opacity var(--t),transform var(--t)}
+.nav-btn:hover{opacity:.88;transform:translateY(-1px)}
+
+/* ── CONTAINER ── */
+.container{width:100%;max-width:900px;padding:2.5rem 1.5rem 4rem;flex:1}
+.container-sm{width:100%;max-width:560px;padding:2.5rem 1.5rem 4rem;flex:1}
+.section-heading{margin-bottom:2rem}
+.section-heading h1,.section-heading h2{font-size:clamp(1.5rem,4vw,2rem);font-weight:800;letter-spacing:-.03em;color:var(--text);margin-bottom:.5rem}
+.section-heading p{color:var(--text-muted);font-size:.95rem}
+.footer{width:100%;border-top:1px solid var(--border);padding:1.25rem 1.5rem;text-align:center;font-size:.78rem;color:var(--text-dim)}
+.grad{background:linear-gradient(135deg,#a5b4fc,#c084fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.tag{display:inline-block;background:rgba(129,140,248,0.1);border:1px solid rgba(129,140,248,0.2);border-radius:20px;padding:.2rem .75rem;font-size:.72rem;color:var(--accent);font-weight:500}
+
+/* ── BUTTONS ── */
+.btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;width:100%;padding:.9rem 1.5rem;background:linear-gradient(135deg,var(--accent),var(--accent-2));border:none;border-radius:var(--r-md);color:#fff;font-size:.95rem;font-weight:600;cursor:pointer;text-decoration:none;transition:opacity var(--t),transform var(--t),box-shadow var(--t);box-shadow:0 4px 20px rgba(129,140,248,0.3);font-family:inherit}
+.btn-primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 28px rgba(129,140,248,0.4)}
+.btn-primary:disabled{opacity:.45;cursor:not-allowed}
+.btn-secondary{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.75rem 1.25rem;background:transparent;border:1px solid var(--border);border-radius:var(--r-md);color:var(--text-muted);font-size:.9rem;cursor:pointer;text-decoration:none;transition:border-color var(--t),color var(--t),background var(--t);font-family:inherit}
+.btn-secondary:hover{border-color:var(--border-hover);color:var(--text);background:rgba(129,140,248,0.06)}
+
+/* ── FIELDS ── */
+.field{display:flex;flex-direction:column;gap:.45rem}
+.field label{font-size:.78rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em}
+.field input,.field select,.field textarea{background:var(--bg-input);border:1px solid var(--border);border-radius:var(--r-md);padding:.8rem 1rem;color:var(--text);font-size:.95rem;outline:none;width:100%;transition:border-color var(--t),box-shadow var(--t);font-family:inherit}
+.field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(129,140,248,0.12)}
+.field input.input-error{border-color:var(--error)!important}
+.field select option{background:var(--bg-card)}
+.field input::placeholder{color:var(--text-dim)}
+
+/* ── MESSAGES ── */
+.error-msg{display:none;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.25);border-radius:var(--r-sm);padding:.75rem 1rem;color:var(--error);font-size:.85rem}
+.error-msg.visible{display:block;animation:fadeIn .2s ease}
+.success-msg{display:none;background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.25);border-radius:var(--r-sm);padding:.75rem 1rem;color:var(--success);font-size:.85rem}
+.success-msg.visible{display:block;animation:fadeIn .2s ease}
+
+/* ── TOAST ── */
+.toast{position:fixed;top:1.25rem;left:50%;transform:translateX(-50%) translateY(-100px);background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-md);padding:.7rem 1.4rem;font-size:.85rem;font-weight:500;color:var(--text);z-index:9999;transition:transform .35s cubic-bezier(0.34,1.56,0.64,1),opacity .3s ease;opacity:0;white-space:nowrap;pointer-events:none;box-shadow:0 8px 32px rgba(0,0,0,0.3)}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.toast.success{border-color:rgba(52,211,153,0.4);color:var(--success)}
+.toast.error{border-color:rgba(248,113,113,0.4);color:var(--error)}
+.toast.info{border-color:rgba(129,140,248,0.4);color:var(--accent)}
+
+/* ── DIVIDER ── */
+.divider{display:flex;align-items:center;gap:.75rem;color:var(--text-dim);font-size:.78rem}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ── HOME PAGE ── */
+.hero{text-align:center;padding:4rem 1.5rem 3rem;display:flex;flex-direction:column;align-items:center;gap:1.25rem}
+.hero-eyebrow{display:inline-block;background:rgba(129,140,248,0.1);border:1px solid rgba(129,140,248,0.2);border-radius:20px;padding:.3rem 1rem;font-size:.78rem;color:var(--accent)}
+.hero h1{font-size:clamp(2rem,6vw,3.2rem);font-weight:900;letter-spacing:-.04em;line-height:1.1}
+.hero p{color:var(--text-muted);font-size:1rem;max-width:480px;line-height:1.7}
+.hero-btns{display:flex;gap:.75rem;flex-wrap:wrap;justify-content:center}
+.btn-hero{background:linear-gradient(135deg,#818cf8,#c084fc);color:#fff;font-size:.95rem;font-weight:700;padding:.8rem 1.8rem;border-radius:var(--r-md);text-decoration:none;transition:opacity var(--t),transform var(--t);box-shadow:0 4px 20px rgba(129,140,248,0.3);cursor:pointer;border:none;font-family:inherit}
+.btn-hero:hover{opacity:.9;transform:translateY(-2px)}
+.btn-hero-outline{background:transparent;border:1px solid var(--border);color:var(--text-muted);font-size:.95rem;padding:.8rem 1.8rem;border-radius:var(--r-md);text-decoration:none;transition:all var(--t);cursor:pointer;font-family:inherit}
+.btn-hero-outline:hover{border-color:var(--border-hover);color:var(--text)}
+.articles-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem}
+.article-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);padding:1.4rem;display:flex;flex-direction:column;gap:.75rem;cursor:pointer;transition:border-color var(--t),transform var(--t),box-shadow var(--t)}
+.article-card:hover{border-color:var(--border-hover);transform:translateY(-3px);box-shadow:0 8px 24px rgba(129,140,248,0.1)}
+.article-emoji{font-size:1.75rem}
+.article-tag{display:inline-block;background:rgba(129,140,248,0.1);border-radius:20px;padding:.2rem .7rem;font-size:.7rem;color:var(--accent);font-weight:500;width:fit-content}
+.article-title{font-size:.95rem;font-weight:700;color:var(--text);line-height:1.4}
+.article-excerpt{font-size:.82rem;color:var(--text-muted);line-height:1.6;flex:1}
+.article-read{font-size:.75rem;color:var(--accent);font-weight:600}
+.steps{display:flex;flex-direction:column;gap:1rem;max-width:560px;margin:0 auto}
+.step-row{display:flex;gap:1rem;align-items:flex-start;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-md);padding:1.1rem 1.25rem}
+.step-num{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:800;color:#fff;flex-shrink:0}
+.step-row h4{font-size:.9rem;font-weight:700;color:var(--text);margin-bottom:.2rem}
+.step-row p{font-size:.82rem;color:var(--text-muted)}
+
+/* ── AUTH ── */
+.auth-page{min-height:calc(100vh - 60px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem 1rem;gap:1.5rem;width:100%}
+.auth-logo{text-align:center}
+.auth-logo .logo-title{font-size:2rem;font-weight:900;letter-spacing:-.03em;background:linear-gradient(135deg,#a5b4fc,#c084fc,#f472b6);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:gradShift 4s ease infinite}
+.auth-logo .logo-tag{font-size:.82rem;color:var(--text-dim);margin-top:.2rem}
+.auth-card{width:100%;max-width:420px;background:var(--bg-glass);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--border);border-radius:var(--r-xl);padding:2.25rem;display:flex;flex-direction:column;gap:1.4rem;box-shadow:0 24px 64px rgba(0,0,0,0.4);animation:fadeInScale .4s ease both}
+.auth-card h2{font-size:1.4rem;font-weight:800;color:var(--text);text-align:center;letter-spacing:-.02em}
+.auth-card .auth-sub{font-size:.85rem;color:var(--text-dim);text-align:center;margin-top:-.75rem}
+.password-wrap{position:relative}
+.password-wrap input{padding-right:3rem}
+.pw-toggle{position:absolute;right:.9rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-dim);font-size:1rem;padding:0;line-height:1;transition:color var(--t)}
+.pw-toggle:hover{color:var(--accent)}
+.strength-wrap{margin-top:.4rem}
+.strength-track{height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.strength-fill{height:100%;border-radius:2px;width:0%;transition:width .4s ease,background .4s ease}
+.strength-label{font-size:.72rem;font-weight:600;margin-top:.3rem}
+.strength-weak .strength-fill{width:33%;background:var(--error)}.strength-medium .strength-fill{width:66%;background:var(--warning)}.strength-strong .strength-fill{width:100%;background:var(--success)}
+.strength-weak .strength-label{color:var(--error)}.strength-medium .strength-label{color:var(--warning)}.strength-strong .strength-label{color:var(--success)}
+.pw-reqs{display:grid;grid-template-columns:1fr 1fr;gap:.3rem .75rem;font-size:.76rem}
+.pw-req{display:flex;align-items:center;gap:.35rem;color:var(--text-dim);transition:color var(--t)}
+.pw-req::before{content:'○';font-size:.6rem;flex-shrink:0}
+.pw-req.met{color:var(--success)}.pw-req.met::before{content:'✓'}
+.auth-row{display:flex;align-items:center;justify-content:space-between;font-size:.82rem}
+.checkbox-label{display:flex;align-items:center;gap:.5rem;color:var(--text-muted);cursor:pointer}
+.checkbox-label input[type="checkbox"]{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+.forgot-link{color:var(--accent);text-decoration:none;font-size:.82rem;transition:color var(--t)}
+.forgot-link:hover{color:var(--accent-2);text-decoration:underline}
+.auth-footer{text-align:center;font-size:.85rem;color:var(--text-dim)}
+.auth-footer a{color:var(--accent);text-decoration:none;font-weight:600}
+.auth-footer a:hover{color:var(--accent-2)}
+.reset-sent{text-align:center;display:flex;flex-direction:column;align-items:center;gap:.85rem;padding:.5rem 0}
+.reset-icon{font-size:3rem;animation:popIn .5s ease}
+.reset-sent h3{font-size:1.1rem;font-weight:700;color:var(--text)}
+.reset-sent p{font-size:.85rem;color:var(--text-dim);line-height:1.6;max-width:300px}
+  </style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     SHARED NAV (injected by JS into each page)
+═══════════════════════════════════════════════════════════════════════════ -->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     PAGE: HOME
+═══════════════════════════════════════════════════════════════════════════ -->
+<div class="page active" id="page-home">
+  <nav class="nav"><div class="nav-inner">
+    <span class="nav-logo" onclick="go('home')">🤔 Decision Maker</span>
+    <div class="nav-links">
+      <button class="nav-link active" onclick="go('home')">Home</button>
+      <button class="nav-link" onclick="go('articles')">Articles</button>
+      <button class="nav-link" onclick="go('about')">About</button>
+      <button class="nav-link" id="homeAuthLink" onclick="go('login')">Login</button>
+      <button class="nav-btn" id="homeCtaBtn" onclick="go('quiz')">Get Started →</button>
+    </div>
+  </div></nav>
+
+  <div class="hero">
+    <span class="hero-eyebrow">✨ For students &amp; overthinkers</span>
+    <h1>Stop overthinking.<br/><span class="grad">Start deciding.</span></h1>
+    <p>A personality-aware decision tool that gives you honest, personalized answers — not generic advice.</p>
+    <div class="hero-btns">
+      <button class="btn-hero" onclick="go('quiz')">Take the quiz →</button>
+      <button class="btn-hero-outline" onclick="go('about')">Learn more</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="section-heading">
+      <h2>Articles for Overthinkers</h2>
+      <p>Real talk on the things that keep you up at night.</p>
+    </div>
+    <div class="articles-grid">
+      <div class="article-card" onclick="go('articles')"><div class="article-emoji">💕</div><span class="article-tag">Love</span><div class="article-title">Why You Overthink Every Text You Send</div><div class="article-excerpt">That 3-second read receipt spiral? Here's why your brain does it and how to stop.</div><div class="article-read">Read article →</div></div>
+      <div class="article-card" onclick="go('articles')"><div class="article-emoji">🌱</div><span class="article-tag">Life</span><div class="article-title">The Paralysis of Too Many Options</div><div class="article-excerpt">More choices don't make you happier. Science says the opposite.</div><div class="article-read">Read article →</div></div>
+      <div class="article-card" onclick="go('articles')"><div class="article-emoji">🤝</div><span class="article-tag">Friendships</span><div class="article-title">Are You the One Who Always Overthinks the Group Chat?</div><div class="article-excerpt">Reading tone in texts, replaying conversations — this one's for you.</div><div class="article-read">Read article →</div></div>
+      <div class="article-card" onclick="go('articles')"><div class="article-emoji">🏠</div><span class="article-tag">Family</span><div class="article-title">When Family Expectations Feel Like a Weight</div><div class="article-excerpt">Navigating what your family wants vs what you want.</div><div class="article-read">Read article →</div></div>
+      <div class="article-card" onclick="go('articles')"><div class="article-emoji">🎯</div><span class="article-tag">Career</span><div class="article-title">Should You Take the Opportunity or Wait?</div><div class="article-excerpt">The "what if something better comes along" trap is real.</div><div class="article-read">Read article →</div></div>
+      <div class="article-card" onclick="go('articles')"><div class="article-emoji">🧠</div><span class="article-tag">Mindset</span><div class="article-title">You Don't Need More Information. You Need Permission.</div><div class="article-excerpt">Most overthinking isn't about lacking facts — it's about lacking confidence.</div><div class="article-read">Read article →</div></div>
+    </div>
+
+    <div class="section-heading" style="margin-top:3.5rem">
+      <h2>How it works</h2>
+      <p>Three steps. Thirty seconds. One clear answer.</p>
+    </div>
+    <div class="steps">
+      <div class="step-row"><div class="step-num">1</div><div><h4>Take the personality quiz</h4><p>5 quick questions that help us understand how you think and decide.</p></div></div>
+      <div class="step-row"><div class="step-num">2</div><div><h4>Enter your two options</h4><p>Type Option A and Option B. Pick your mood and decision mode.</p></div></div>
+      <div class="step-row"><div class="step-num">3</div><div><h4>Get your personalized answer</h4><p>Receive pros, cons, and a final verdict tailored to your personality.</p></div></div>
+    </div>
+  </div>
+  <footer class="footer">🤔 Decision Maker for Overthinkers · Built by VIKAAS · </footer>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     PAGE: LOGIN
+═══════════════════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-login">
+  <nav class="nav"><div class="nav-inner">
+    <span class="nav-logo" onclick="go('home')">🤔 Decision Maker</span>
+    <div class="nav-links">
+      <button class="nav-link" onclick="go('home')">Home</button>
+      <button class="nav-link" onclick="go('articles')">Articles</button>
+      <button class="nav-link" onclick="go('about')">About</button>
+    </div>
+  </div></nav>
+
+  <div class="auth-page">
+    <div class="auth-logo">
+      <div class="logo-title">🤔 Decision Maker</div>
+      <div class="logo-tag">For Overthinkers</div>
+    </div>
+
+    <div class="auth-card" id="loginCard">
+      <h2>Welcome back 👋</h2>
+      <p class="auth-sub">Log in to continue</p>
+      <div class="field"><label>Email</label><input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="email" /></div>
+      <div class="field"><label>Password</label>
+        <div class="password-wrap">
+          <input type="password" id="loginPw" placeholder="••••••••" autocomplete="current-password" />
+          <button class="pw-toggle" id="loginPwToggle" type="button">👁</button>
+        </div>
+      </div>
+      <div class="auth-row">
+        <label class="checkbox-label"><input type="checkbox" id="rememberMe" /> Remember me</label>
+        <a href="#" class="forgot-link" id="forgotLink">Forgot password?</a>
+      </div>
+      <div class="error-msg" id="loginError" role="alert"></div>
+      <button class="btn-primary" id="loginBtn">Log In →</button>
+      <div class="divider">or</div>
+      <div class="auth-footer">No account? <a href="#" onclick="go('signup')">Sign up free</a></div>
+    </div>
+
+    <div class="auth-card" id="forgotCard" style="display:none">
+      <h2>Reset Password 🔑</h2>
+      <p class="auth-sub">We'll walk you through it</p>
+      <div id="resetStep1" style="display:flex;flex-direction:column;gap:1rem">
+        <div class="field"><label>Email</label><input type="email" id="resetEmail" placeholder="you@example.com" /></div>
+        <div class="error-msg" id="resetError" role="alert"></div>
+        <button class="btn-primary" id="sendResetBtn">Send Reset Code →</button>
+      </div>
+      <div id="resetStep2" style="display:none;flex-direction:column;gap:1rem">
+        <div class="reset-sent">
+          <div class="reset-icon">📬</div>
+          <h3>Code sent!</h3>
+          <p>Your demo reset code is shown below.</p>
+          <code id="resetTokenDisplay" style="font-size:.9rem;color:var(--accent);background:rgba(129,140,248,0.1);padding:.4rem .9rem;border-radius:8px;letter-spacing:.1em"></code>
+        </div>
+        <div class="field"><label>Enter Code</label><input type="text" id="resetCode" placeholder="Paste code here" style="text-transform:uppercase;letter-spacing:.1em" /></div>
+        <div class="field"><label>New Password</label>
+          <div class="password-wrap">
+            <input type="password" id="resetNewPw" placeholder="••••••••" />
+            <button class="pw-toggle" id="resetPwToggle" type="button">👁</button>
+          </div>
+        </div>
+        <div class="error-msg" id="resetStep2Error" role="alert"></div>
+        <div class="success-msg" id="resetSuccess" role="status"></div>
+        <button class="btn-primary" id="confirmResetBtn">Set New Password →</button>
+      </div>
+      <div class="auth-footer"><a href="#" id="backToLogin">← Back to login</a></div>
+    </div>
+  </div>
+  <footer class="footer">🤔 Decision Maker for Overthinkers · Built by VIKAAS · </footer>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     PAGE: SIGNUP
+═══════════════════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-signup">
+  <nav class="nav"><div class="nav-inner">
+    <span class="nav-logo" onclick="go('home')">🤔 Decision Maker</span>
+    <div class="nav-links">
+      <button class="nav-link" onclick="go('home')">Home</button>
+      <button class="nav-link" onclick="go('login')">Login</button>
+    </div>
+  </div></nav>
+
+  <div class="auth-page">
+    <div class="auth-logo">
+      <div class="logo-title">🤔 Decision Maker</div>
+      <div class="logo-tag">Join the overthinkers club ✨</div>
+    </div>
+    <div class="auth-card">
+      <h2>Create account ✨</h2>
+      <p class="auth-sub">Takes 30 seconds. No nonsense.</p>
+      <div class="field"><label>Email</label><input type="email" id="signupEmail" placeholder="you@example.com" autocomplete="email" /></div>
+      <div class="field"><label>Password</label>
+        <div class="password-wrap">
+          <input type="password" id="signupPw" placeholder="••••••••" autocomplete="new-password" />
+          <button class="pw-toggle" id="signupPwToggle" type="button">👁</button>
+        </div>
+        <div id="strengthWrap" style="display:none" class="strength-wrap">
+          <div class="strength-track"><div class="strength-fill" id="strengthFill"></div></div>
+          <div class="strength-label" id="strengthLabel"></div>
+        </div>
+      </div>
+      <div class="pw-reqs" id="pwReqs" style="display:none">
+        <div class="pw-req" id="req-length">8+ characters</div>
+        <div class="pw-req" id="req-upper">Uppercase letter</div>
+        <div class="pw-req" id="req-lower">Lowercase letter</div>
+        <div class="pw-req" id="req-number">Number</div>
+        <div class="pw-req" id="req-special">Special character</div>
+      </div>
+      <div class="field"><label>Confirm Password</label>
+        <div class="password-wrap">
+          <input type="password" id="signupConfirm" placeholder="••••••••" autocomplete="new-password" />
+          <button class="pw-toggle" id="confirmPwToggle" type="button">👁</button>
+        </div>
+      </div>
+      <div class="error-msg" id="signupError" role="alert"></div>
+      <button class="btn-primary" id="signupBtn">Create Account →</button>
+      <div class="auth-footer">Already have an account? <a href="#" onclick="go('login')">Log in</a></div>
+    </div>
+  </div>
+  <footer class="footer">🤔 Decision Maker for Overthinkers · VIKAAS ·</footer>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     PAGE: QUIZ
+═══════════════════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-quiz">
+  <style>
+    .quiz-wrapper{width:100%;max-width:580px;padding:2rem 1.5rem 4rem;display:flex;flex-direction:column;gap:2rem}
+    .progress-wrap{display:flex;flex-direction:column;gap:.5rem}
+    .progress-label{display:flex;justify-content:space-between;font-size:.78rem;color:var(--text-dim)}
+    .progress-track{height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+    .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:3px;transition:width .4s ease}
+    .question-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);padding:1.75rem;display:flex;flex-direction:column;gap:1.25rem}
+    .question-num{font-size:.72rem;color:var(--accent);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+    .question-text{font-size:1.05rem;font-weight:700;color:var(--text);line-height:1.5}
+    .options{display:flex;flex-direction:column;gap:.6rem}
+    .option-btn{background:var(--bg-input);border:1px solid var(--border);border-radius:var(--r-md);padding:.8rem 1rem;text-align:left;font-size:.88rem;color:var(--text-muted);cursor:pointer;transition:all var(--t);font-family:inherit;display:flex;align-items:center;gap:.75rem}
+    .option-btn:hover{border-color:var(--accent);color:var(--text);background:rgba(129,140,248,0.06);transform:translateX(4px)}
+    .option-btn.selected{border-color:var(--accent);background:rgba(129,140,248,0.1);color:var(--text)}
+    .opt-dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--border);flex-shrink:0;transition:all var(--t)}
+    .option-btn.selected .opt-dot{background:var(--accent);border-color:var(--accent)}
+    .quiz-nav{display:flex;gap:.75rem}
+    .result-card{background:var(--bg-card);border:1px solid rgba(129,140,248,0.3);border-radius:var(--r-lg);padding:2rem;text-align:center;display:flex;flex-direction:column;gap:1rem;animation:fadeIn .4s ease both}
+    .result-emoji{font-size:3rem}.result-type{font-size:1.4rem;font-weight:800;color:var(--text)}.result-desc{font-size:.9rem;color:var(--text-muted);line-height:1.7;max-width:400px;margin:0 auto}
+    .trait-bars{display:flex;flex-direction:column;gap:.5rem;text-align:left;margin-top:.5rem}
+    .trait-row{display:flex;align-items:center;gap:.75rem;font-size:.8rem;color:var(--text-muted)}
+    .trait-name{width:90px;flex-shrink:0}.trait-track{flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+    .trait-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:3px;transition:width .6s ease}
+    .trait-pct{width:32px;text-align:right;flex-shrink:0}
+  </style>
+  <nav class="nav"><div class="nav-inner">
+    <span class="nav-logo" onclick="go('home')">🤔 Decision Maker</span>
+    <div class="nav-links">
+      <button class="nav-link" onclick="go('home')">Home</button>
+      <button class="nav-link" onclick="go('articles')">Articles</button>
+      <button class="nav-link" onclick="go('about')">About</button>
+      <button class="nav-link" id="quizLogoutBtn" style="display:none">Log out</button>
+    </div>
+  </div></nav>
+
+  <div class="quiz-wrapper">
+    <div>
+      <h1 style="font-size:1.5rem;font-weight:800;letter-spacing:-.02em">Personality Quiz <span class="grad">✨</span></h1>
+      <p style="color:var(--text-muted);font-size:.88rem;margin-top:.35rem">5 questions · 2 minutes · Personalizes every decision</p>
+    </div>
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-label"><span id="progressText">Question 1 of 5</span><span id="progressPct">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+    <div class="question-card" id="questionCard">
+      <div class="question-num" id="questionNum">Question 1</div>
+      <div class="question-text" id="questionText"></div>
+      <div class="options" id="optionsContainer"></div>
+      <div class="quiz-nav">
+        <button class="btn-secondary" id="prevBtn" style="display:none">← Back</button>
+        <button class="btn-primary" id="nextBtn" style="flex:1">Next →</button>
+      </div>
+      <div class="error-msg" id="quizError" role="alert"></div>
+    </div>
+    <div class="result-card" id="resultCard" style="display:none">
+      <div class="result-emoji" id="resultEmoji"></div>
+      <div class="result-type" id="resultType"></div>
+      <div class="result-desc" id="resultDesc"></div>
+      <div class="trait-bars" id="traitBars"></div>
+      <button class="btn-primary" onclick="go('app')" style="margin-top:.5rem">Start Deciding →</button>
+      <button class="btn-secondary" id="retakeBtn" style="margin-top:.25rem">Retake Quiz</button>
+    </div>
+  </div>
+  <footer class="footer">🤔 Decision Maker for Overthinkers · Built by VIKAAS ·</footer>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     PAGE: ARTICLES
+═══════════════════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-articles">
+  <style>
+    .filter-bar{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.75rem}
+    .filter-btn{background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:.35rem .9rem;font-size:.8rem;color:var(--text-muted);cursor:pointer;transition:all var(--t);font-family:inherit}
+    .filter-btn:hover{border-color:var(--accent);color:var(--text)}
+    .filter-btn.active{border-color:var(--accent);background:rgba(129,140,248,0.1);color:var(--text)}
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);z-index:200;align-items:flex-start;justify-content:center;padding:2rem 1rem;overflow-y:auto}
+    .modal-overlay.open{display:flex}
+    .modal-box{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-xl);padding:2rem;width:100%;max-width:620px;display:flex;flex-direction:column;gap:1.25rem;animation:fadeIn .3s ease both;position:relative}
+    .modal-close{position:absolute;top:1.25rem;right:1.25rem;background:none;border:none;color:var(--text-dim);font-size:1.2rem;cursor:pointer;transition:color var(--t)}
+    .modal-close:hover{color:var(--text)}
+    .modal-tag{font-size:.72rem;color:var(--accent);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+    .modal-title{font-size:1.3rem;font-weight:800;color:var(--text);line-height:1.3}
+    .modal-body{font-size:.9rem;color:var(--text-muted);line-height:1.8}
+    .modal-body p{margin-bottom:1rem}.modal-body p:last-child{margin-bottom:0}
+    .modal-body strong{color:var(--text)}
+  </style>
+  <nav class="nav"><div class="nav-inner">
+    <span class="nav-logo" onclick="go('home')">🤔 Decision Maker</span>
+    <div class="nav-links">
+      <button class="nav-link" onclick="go('home')">Home</button>
+      <button class="nav-link active" onclick="go('articles')">Articles</button>
+      <button class="nav-link" onclick="go('about')">About</button>
+      <button class="nav-link" id="articlesAuthLink" onclick="go('login')">Login</button>
+      <button class="nav-btn" onclick="go('app')">Open App →</button>
+    </div>
+  </div></nav>
+
+  <div class="container">
+    <div class="section-heading"><h1>Articles for Overthinkers</h1><p>Real talk on love, life, friendships, family, and everything in between.</p></div>
+    <div class="filter-bar">
+      <button class="filter-btn active" data-cat="all">All</button>
+      <button class="filter-btn" data-cat="love">💕 Love</button>
+      <button class="filter-btn" data-cat="life">🌱 Life</button>
+      <button class="filter-btn" data-cat="friendships">🤝 Friendships</button>
+      <button class="filter-btn" data-cat="family">🏠 Family</button>
+      <button class="filter-btn" data-cat="career">🎯 Career</button>
+      <button class="filter-btn" data-cat="mindset">🧠 Mindset</button>
+    </div>
+    <div class="articles-grid" id="articlesGrid"></div>
+  </div>
+
+  <div class="modal-overlay" id="articleModal">
+    <div class="modal-box">
+      <button class="modal-close" id="modalClose">✕</button>
+      <div class="modal-tag" id="modalTag"></div>
+      <div class="modal-title" id="modalTitle"></div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+  <footer class="footer">🤔 Decision Maker for Overthinkers · Built by VIKAAS ·</footer>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     PAGE: ABOUT
+═══════════════════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-about">
+  <style>
+    .dev-card{background:linear-gradient(135deg,rgba(28,24,56,0.9),rgba(15,20,32,0.9));border:1px solid rgba(129,140,248,0.25);border-radius:var(--r-xl);padding:2rem;display:flex;gap:1.75rem;align-items:flex-start}
+    @media(max-width:540px){.dev-card{flex-direction:column;align-items:center;text-align:center}}
+    .dev-avatar{width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#818cf8,#c084fc,#f472b6);display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:900;color:#fff;flex-shrink:0;box-shadow:0 0 30px rgba(129,140,248,0.3)}
+    .dev-info{display:flex;flex-direction:column;gap:.5rem}
+    .dev-name{font-size:1.4rem;font-weight:800;color:var(--text);letter-spacing:-.02em}
+    .dev-role{font-size:.85rem;color:var(--accent);font-weight:600}
+    .dev-dept{font-size:.82rem;color:var(--text-muted)}
+    .dev-bio{font-size:.88rem;color:var(--text-muted);line-height:1.7;margin-top:.25rem}
+    .dev-tags{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.25rem}
+    .info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}
+    .info-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);padding:1.4rem;display:flex;flex-direction:column;gap:.6rem}
+    .info-icon{font-size:1.5rem}.info-title{font-size:.9rem;font-weight:700;color:var(--text)}.info-text{font-size:.82rem;color:var(--text-muted);line-height:1.6}
+    .tech-grid{display:flex;flex-wrap:wrap;gap:.5rem}
+    .tech-item{background:rgba(129,140,248,0.08);border:1px solid rgba(129,140,248,0.18);border-radius:var(--r-sm);padding:.35rem .85rem;font-size:.8rem;color:var(--text-muted)}
+    .timeline{display:flex;flex-direction:column;gap:0}
+    .timeline-item{display:flex;gap:1rem;padding-bottom:1.5rem;position:relative}
+    .timeline-item:last-child{padding-bottom:0}
+    .timeline-dot{width:12px;height:12px;border-radius:50%;background:var(--accent);flex-shrink:0;margin-top:.3rem;box-shadow:0 0 8px rgba(129,140,248,0.4)}
+    .timeline-item::before{content:'';position:absolute;left:5px;top:18px;width:2px;height:calc(100% - 12px);background:var(--border)}
+    .timeline-item:last-child::before{display:none}
+    .timeline-content h4{font-size:.88rem;font-weight:700;color:var(--text);margin-bottom:.2rem}
+    .timeline-content p{font-size:.8rem;color:var(--text-muted);line-height:1.5}
+  </style>
+  <nav class="nav"><div class="nav-inner">
+    <span class="nav-logo" onclick="go('home')">🤔 Decision Maker</span>
+    <div class="nav-links">
+      <button class="nav-link" onclick="go('home')">Home</button>
+      <button class="nav-link" onclick="go('articles')">Articles</button>
+      <button class="nav-link active" onclick="go('about')">About</button>
+      <button class="nav-link" id="aboutAuthLink" onclick="go('login')">Login</button>
+      <button class="nav-btn" onclick="go('app')">Open App →</button>
+    </div>
+  </div></nav>
+
+  <div class="container">
+    <div class="section-heading"><h1>About the Developer</h1><p>The person behind the overthinking app.</p></div>
+    <div class="dev-card" style="margin-bottom:2.5rem">
+      <div class="dev-avatar">P</div>
+      <div class="dev-info">
+        <div class="dev-name">VIKAAS</div>
+        <div class="dev-role">Student Developer</div>
+        <div class="dev-dept">Engineering Student</div>
+        <p class="dev-bio">Hi! I'm Vikaas — an Engineering student who built this app because I was tired of spending more time deciding what to do than actually doing it. This project started as a simple idea and grew into something I'm genuinely proud of.</p>
+        <p class="dev-bio">I built this using the <strong style="color:var(--accent)">AI-DLC workflow</strong> inside <strong style="color:var(--accent)">Kiro IDE</strong> — a structured way to build software with AI assistance. Every feature was designed with real student problems in mind.</p>
+        <div class="dev-tags">
+          <span class="tag">HTML · CSS · JavaScript</span>
+          <span class="tag">B.E. CSE</span>
+          <span class="tag">Kiro IDE</span>
+          <span class="tag">AI-DLC</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-heading"><h2>About the Project</h2><p>Why this exists and what it's trying to do.</p></div>
+    <div class="info-grid" style="margin-bottom:2.5rem">
+      <div class="info-card"><div class="info-icon">💡</div><div class="info-title">The Problem</div><div class="info-text">Most of us spend more time deciding than doing. We overthink small choices, spiral on big ones, and end up paralyzed.</div></div>
+      <div class="info-card"><div class="info-icon">🎯</div><div class="info-title">The Solution</div><div class="info-text">A personality-aware decision tool that gives honest, personalized answers — not generic advice.</div></div>
+      <div class="info-card"><div class="info-icon">👥</div><div class="info-title">Who It's For</div><div class="info-text">Students, young professionals, and anyone who thinks too much.</div></div>
+      <div class="info-card"><div class="info-icon">🔒</div><div class="info-title">Your Privacy</div><div class="info-text">Everything stays in your browser. No data is sent anywhere. Your decisions belong to you.</div></div>
+    </div>
+
+    <div class="section-heading"><h2>How It Was Built</h2></div>
+    <div class="timeline" style="margin-bottom:2.5rem">
+      <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-content"><h4>Started with a simple idea</h4><p>What if there was an app that actually helped you decide instead of just listing pros and cons?</p></div></div>
+      <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-content"><h4>Used AI-DLC workflow in Kiro IDE</h4><p>Structured the entire project using requirements analysis, design phases, and iterative code generation.</p></div></div>
+      <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-content"><h4>Built the personality system</h4><p>Designed a quiz that actually influences decisions — not just a label, but a real change in how the app responds.</p></div></div>
+      <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-content"><h4>Added Gen Z features</h4><p>Mood selector, overthinking meter, daily nudge, focus mode — features that real students actually want.</p></div></div>
+      <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-content"><h4>Deployed as a static site</h4><p>No backend, no database, no server. Just HTML, CSS, and JavaScript. Works anywhere, offline too.</p></div></div>
+    </div>
+
+    <div class="section-heading"><h2>Tech Stack</h2></div>
+    <div class="tech-grid" style="margin-bottom:2.5rem">
+      <span class="tech-item">HTML5</span><span class="tech-item">CSS3</span><span class="tech-item">Vanilla JavaScript</span>
+      <span class="tech-item">localStorage / sessionStorage</span><span class="tech-item">Kiro IDE</span>
+      <span class="tech-item">AI-DLC Workflow</span><span class="tech-item">Netlify</span>
+    </div>
+
+    <div class="section-heading"><h2>What's Next</h2></div>
+    <div class="info-grid">
+      <div class="info-card"><div class="info-icon">🤖</div><div class="info-title">Real AI Integration</div><div class="info-text">Connect to an AI model for smarter, more nuanced decision analysis.</div></div>
+      <div class="info-card"><div class="info-icon">📱</div><div class="info-title">Mobile App</div><div class="info-text">A proper mobile experience — decisions on the go.</div></div>
+      <div class="info-card"><div class="info-icon">🌐</div><div class="info-title">Community Features</div><div class="info-text">Share decisions anonymously, see what others chose.</div></div>
+    </div>
+  </div>
+  <footer class="footer">🤔 Decision Maker for Overthinkers · Built by VIKAAS·</footer>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     PAGE: APP (Decision Maker)
+═══════════════════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-app">
+  <style>
+    .app-container{width:100%;max-width:680px;display:flex;flex-direction:column;gap:1.25rem;padding:1rem 1rem 4rem}
+    .profile-bar{background:#1e2130;border:1px solid #2d3148;border-radius:14px;padding:.85rem 1.2rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+    .profile-info{display:flex;align-items:center;gap:.75rem}
+    .profile-avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#818cf8,#c084fc);display:flex;align-items:center;justify-content:center;font-size:1rem;font-weight:700;color:#fff;flex-shrink:0}
+    .profile-name{font-size:.95rem;font-weight:600;color:#e2e8f0}.profile-type{font-size:.75rem;color:#64748b;margin-top:.1rem}
+    .btn-edit{background:transparent;border:1px solid #2d3148;border-radius:8px;color:#94a3b8;padding:.4rem .8rem;font-size:.8rem;cursor:pointer;transition:border-color .2s,color .2s;white-space:nowrap;font-family:inherit}
+    .btn-edit:hover{border-color:#818cf8;color:#e2e8f0}
+    .input-card{background:#1e2130;border:1px solid #2d3148;border-radius:16px;padding:1.5rem;display:flex;flex-direction:column;gap:1.1rem}
+    .personality-hint{font-size:.78rem;color:#64748b;background:#0f1117;border:1px solid #2d3148;border-radius:8px;padding:.5rem .75rem}
+    .thinking{display:none;flex-direction:column;align-items:center;gap:.6rem;padding:1.5rem;color:#64748b;font-size:.95rem}
+    .thinking.visible{display:flex}
+    .thinking-dots span{display:inline-block;width:7px;height:7px;background:#818cf8;border-radius:50%;margin:0 2px;animation:bounce 1.2s infinite ease-in-out}
+    .thinking-dots span:nth-child(2){animation-delay:.2s}.thinking-dots span:nth-child(3){animation-delay:.4s}
+    #appResults{display:none;flex-direction:column;gap:1.25rem}
+    #appResults.visible{display:flex;animation:fadeIn .28s ease both}
+    .results-header{text-align:center;font-size:.85rem;color:#64748b}
+    .results-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+    @media(max-width:540px){.results-grid{grid-template-columns:1fr}}
+    .option-card{background:#1e2130;border:1px solid #2d3148;border-radius:16px;padding:1.25rem;display:flex;flex-direction:column;gap:1rem}
+    .option-card h3{font-size:1rem;font-weight:600;color:#c084fc;border-bottom:1px solid #2d3148;padding-bottom:.6rem}
+    .pros-cons h4{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem}
+    .pros-cons.pros h4{color:#4ade80}.pros-cons.cons h4{color:#f87171}
+    .pros-cons ul{list-style:none;display:flex;flex-direction:column;gap:.35rem}
+    .pros-cons ul li{font-size:.88rem;color:#cbd5e1;padding-left:1.2rem;position:relative;line-height:1.4}
+    .pros-cons.pros ul li::before{content:'✓';position:absolute;left:0;color:#4ade80}
+    .pros-cons.cons ul li::before{content:'✗';position:absolute;left:0;color:#f87171}
+    .decision-card{background:linear-gradient(135deg,#1c1838,#1e2130);border:1px solid rgba(129,140,248,0.45);border-radius:20px;padding:2rem 1.75rem;text-align:center;display:flex;flex-direction:column;gap:.85rem;box-shadow:0 0 0 1px rgba(129,140,248,0.1),0 8px 32px rgba(129,140,248,0.12)}
+    .badge-row{display:flex;align-items:center;justify-content:center;gap:.5rem;flex-wrap:wrap}
+    .mode-badge{display:inline-block;background:#2d2060;border-radius:20px;padding:.25rem .9rem;font-size:.8rem;color:#a78bfa}
+    .personality-badge{display:inline-block;background:#0f2027;border:1px solid #1e3a4a;border-radius:20px;padding:.25rem .9rem;font-size:.8rem;color:#67e8f9}
+    .strength-badge{display:inline-flex;align-items:center;gap:.4rem;border-radius:20px;padding:.3rem .9rem;font-size:.78rem;font-weight:600;letter-spacing:.04em}
+    .strength-badge.strong{background:#14532d;color:#4ade80;border:1px solid #166534}
+    .strength-badge.moderate{background:#1c1917;color:#fb923c;border:1px solid #7c2d12}
+    .strength-badge.weak{background:#1e1b4b;color:#a5b4fc;border:1px solid #3730a3}
+    .decision-card h2{font-size:1.5rem;font-weight:800;color:#e2e8f0}
+    .decision-card .winner{font-size:1.25rem;font-weight:700;color:#c084fc}
+    .decision-card .explanation{font-size:.95rem;color:#94a3b8;line-height:1.7;max-width:480px;margin:0 auto;min-height:1.4em}
+    .decision-card .decision-footer{font-size:.78rem;color:#475569;font-style:italic;margin-top:.25rem}
+    .decision-type-badge{display:inline-flex;align-items:center;gap:.4rem;background:rgba(192,132,252,0.1);border:1px solid rgba(192,132,252,0.25);border-radius:20px;padding:.3rem .9rem;font-size:.78rem;color:#c084fc;font-weight:600;margin:0 auto}
+    .strength-note{font-size:.78rem;color:#64748b;margin-top:-.25rem}
+    .feedback-row{display:flex;align-items:center;justify-content:center;gap:.75rem;padding:.5rem 0}
+    .feedback-row span{font-size:.8rem;color:#475569}
+    .feedback-btn{background:#1e2130;border:1px solid #2d3148;border-radius:8px;padding:.4rem .85rem;font-size:1rem;cursor:pointer;transition:all .2s;line-height:1;font-family:inherit}
+    .feedback-btn:hover{border-color:#818cf8;transform:scale(1.1)}
+    .feedback-btn.active-up{border-color:#4ade80;background:#14532d}
+    .feedback-btn.active-down{border-color:#f87171;background:#2d1b1b}
+    .feedback-btn:disabled{opacity:.5;cursor:default;transform:none}
+    .typing-cursor{display:inline-block;width:2px;height:1em;background:#94a3b8;margin-left:2px;vertical-align:text-bottom;animation:blink .8s step-end infinite}
+    .recent-panel{background:#1e2130;border:1px solid #2d3148;border-radius:16px;padding:1.25rem;display:flex;flex-direction:column;gap:.85rem}
+    .recent-panel h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:#64748b}
+    .recent-empty{font-size:.85rem;color:#475569}
+    .recent-item{background:#0f1117;border:1px solid #2d3148;border-radius:10px;padding:.7rem .9rem;display:flex;flex-direction:column;gap:.3rem}
+    .recent-options{font-size:.82rem;color:#94a3b8}.recent-options span{color:#e2e8f0;font-weight:500}
+    .recent-meta{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+    .recent-winner{font-size:.8rem;color:#c084fc;font-weight:600}
+    .recent-mode{font-size:.72rem;color:#64748b;background:#1e2130;border-radius:6px;padding:.1rem .5rem}
+    .mood-bar{background:#1e2130;border:1px solid #2d3148;border-radius:14px;padding:1rem 1.25rem;display:flex;flex-direction:column;gap:.75rem}
+    .mood-bar-label{font-size:.75rem;color:#64748b;text-transform:uppercase;letter-spacing:.06em}
+    .mood-options{display:flex;gap:.45rem;flex-wrap:wrap}
+    .mood-btn{background:#0f1117;border:1px solid #2d3148;border-radius:20px;padding:.35rem .85rem;font-size:.8rem;color:#94a3b8;cursor:pointer;transition:all .2s;font-family:inherit}
+    .mood-btn:hover{border-color:#818cf8;color:#e2e8f0}.mood-btn.active{border-color:#818cf8;background:rgba(129,140,248,0.12);color:#e2e8f0}
+    .overthink-meter{background:#1e2130;border:1px solid #2d3148;border-radius:14px;padding:1rem 1.25rem;display:flex;flex-direction:column;gap:.6rem}
+    .overthink-header{display:flex;justify-content:space-between;align-items:center}
+    .overthink-title{font-size:.75rem;color:#64748b;text-transform:uppercase;letter-spacing:.06em}
+    .overthink-level{font-size:.82rem;font-weight:600;color:#818cf8}
+    .overthink-track{height:8px;background:#2d3148;border-radius:4px;overflow:hidden}
+    .overthink-fill{height:100%;border-radius:4px;width:0%;background:linear-gradient(90deg,#34d399,#818cf8,#f87171);transition:width .6s cubic-bezier(0.34,1.56,0.64,1)}
+    .overthink-stages{display:flex;justify-content:space-between;font-size:.65rem;color:#64748b}
+    .nudge-btn{width:100%;padding:.9rem 1.25rem;background:linear-gradient(135deg,rgba(129,140,248,0.1),rgba(192,132,252,0.1));border:1px solid rgba(129,140,248,0.25);border-radius:14px;color:#e2e8f0;font-size:.9rem;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.5rem;transition:all .2s;font-family:inherit}
+    .nudge-btn:hover{background:linear-gradient(135deg,rgba(129,140,248,0.18),rgba(192,132,252,0.18));transform:translateY(-2px)}
+    .nudge-result{text-align:center;font-size:1.05rem;font-weight:600;color:#c084fc;padding:.5rem;min-height:2rem}
+    .quote-card{background:linear-gradient(135deg,rgba(28,24,56,0.9),rgba(15,20,32,0.9));border:1px solid rgba(129,140,248,0.2);border-radius:20px;padding:1.5rem;display:flex;flex-direction:column;gap:.75rem;position:relative;overflow:hidden}
+    .quote-card::before{content:'"';position:absolute;top:-.75rem;left:1rem;font-size:6rem;color:rgba(129,140,248,0.07);font-family:Georgia,serif;line-height:1;pointer-events:none}
+    .quote-text{font-size:.92rem;color:#e2e8f0;line-height:1.7;font-style:italic}
+    .quote-author{font-size:.75rem;color:#64748b}
+    .quote-refresh{background:none;border:none;color:#64748b;cursor:pointer;font-size:.78rem;padding:0;transition:color .2s,transform .4s ease;font-family:inherit}
+    .quote-refresh:hover{color:#818cf8;transform:rotate(180deg)}
+    .favorites-panel{background:#1e2130;border:1px solid #2d3148;border-radius:16px;padding:1.25rem;display:flex;flex-direction:column;gap:.85rem}
+    .favorites-panel h3{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:#64748b}
+    .fav-empty{font-size:.85rem;color:#64748b}
+    .fav-item{background:#0f1117;border:1px solid #2d3148;border-radius:10px;padding:.7rem .9rem;display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem}
+    .fav-text{font-size:.82rem;color:#94a3b8;flex:1}.fav-winner{font-size:.8rem;color:#c084fc;font-weight:600;white-space:nowrap}
+    .fav-remove{background:none;border:none;color:#64748b;cursor:pointer;font-size:.85rem;padding:0;transition:color .2s;font-family:inherit}
+    .fav-remove:hover{color:#f87171}
+    .bookmark-btn{background:none;border:none;cursor:pointer;font-size:1.2rem;color:#64748b;transition:color .2s,transform .2s;padding:.25rem;font-family:inherit}
+    .bookmark-btn:hover{transform:scale(1.2)}.bookmark-btn.saved{color:#fbbf24}
+    body.focus-mode .profile-bar,body.focus-mode .mood-bar,body.focus-mode .overthink-meter,body.focus-mode .nudge-section,body.focus-mode .quote-card,body.focus-mode .recent-panel,body.focus-mode .favorites-panel,body.focus-mode .feedback-row{display:none!important}
+    .focus-toggle{background:none;border:1px solid #2d3148;border-radius:8px;color:#64748b;padding:.35rem .75rem;font-size:.78rem;cursor:pointer;transition:all .2s;font-family:inherit}
+    .focus-toggle:hover{border-color:#818cf8;color:#e2e8f0}
+    body.focus-mode .focus-toggle{border-color:#818cf8;color:#818cf8}
+    .app-nav-bar{width:100%;max-width:680px;display:flex;align-items:center;justify-content:space-between;padding:.75rem 1rem;gap:.5rem}
+    .app-nav-logo{font-size:1rem;font-weight:800;background:linear-gradient(135deg,#a5b4fc,#c084fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;cursor:pointer;border:none;background-color:transparent;font-family:inherit}
+    .app-nav-links{display:flex;align-items:center;gap:.35rem}
+  </style>
+
+  <div class="app-nav-bar">
+    <button class="app-nav-logo" onclick="go('home')">🤔 DM</button>
+    <div class="app-nav-links">
+      <button class="nav-link" onclick="go('articles')">Articles</button>
+      <button class="focus-toggle" id="focusToggle">🎯 Focus Mode</button>
+      <button class="nav-link" id="appLogoutBtn">Log out</button>
+    </div>
+  </div>
+
+  <div class="app-container">
+    <!-- Mood bar -->
+    <div class="mood-bar" id="moodBarContainer"></div>
+
+    <!-- Overthinking meter -->
+    <div class="overthink-meter">
+      <div class="overthink-header">
+        <span class="overthink-title">Overthinking Meter</span>
+        <span class="overthink-level" id="overthinkLevel">Chill 😌</span>
+      </div>
+      <div class="overthink-track"><div class="overthink-fill" id="overthinkFill" style="width:0%"></div></div>
+      <div class="overthink-stages"><span>Chill</span><span>Thinking</span><span>Overthinking</span><span>Existential Crisis</span></div>
+    </div>
+
+    <!-- Input card -->
+    <div class="input-card">
+      <div class="personality-hint" id="personalityHint"></div>
+      <div class="field"><label for="optionA">Option A</label><input type="text" id="optionA" placeholder="e.g. Take the new job offer" /></div>
+      <div class="field"><label for="optionB">Option B</label><input type="text" id="optionB" placeholder="e.g. Stay at current job" /></div>
+      <div class="field"><label for="mode">Decision Mode</label>
+        <select id="mode">
+          <option value="logical">🧠 Logical — rational &amp; practical</option>
+          <option value="emotional">❤️ Emotional — feelings &amp; happiness</option>
+          <option value="savage">😈 Savage — brutally honest</option>
+        </select>
+      </div>
+      <button class="btn-primary" id="decideBtn">Decide for me</button>
+    </div>
+
+    <!-- Thinking loader -->
+    <div class="thinking" id="thinking" aria-live="polite">
+      <div class="thinking-dots"><span></span><span></span><span></span></div>
+      <span id="thinkingMsg">Thinking hard so you don't have to...</span>
+    </div>
+
+    <!-- Error -->
+    <div class="error-msg" id="errorMsg" role="alert" aria-live="assertive"></div>
+
+    <!-- Results -->
+    <div id="appResults" aria-live="polite">
+      <p class="results-header" id="resultsHeader"></p>
+      <div class="results-grid">
+        <div class="option-card"><h3 id="cardATitle">Option A</h3><div class="pros-cons pros"><h4>Pros</h4><ul id="prosA"></ul></div><div class="pros-cons cons"><h4>Cons</h4><ul id="consA"></ul></div></div>
+        <div class="option-card"><h3 id="cardBTitle">Option B</h3><div class="pros-cons pros"><h4>Pros</h4><ul id="prosB"></ul></div><div class="pros-cons cons"><h4>Cons</h4><ul id="consB"></ul></div></div>
+      </div>
+      <div class="decision-card">
+        <div class="badge-row">
+          <span class="mode-badge" id="modeBadge"></span>
+          <span class="personality-badge" id="personalityBadge"></span>
+          <span class="strength-badge" id="strengthBadge"></span>
+        </div>
+        <p class="winner" id="decisionWinner"></p>
+        <h2>⚡ Final Decision</h2>
+        <p class="explanation" id="decisionExplanation"></p>
+        <p class="strength-note" id="strengthNote"></p>
+        <span class="decision-type-badge" id="decisionTypeBadge" style="display:none"></span>
+        <p class="decision-footer">At the end of the day, the choice is yours.</p>
+        <button class="bookmark-btn" id="bookmarkBtn" aria-label="Save decision">🔖</button>
+      </div>
+      <div class="feedback-row" id="feedbackRow">
+        <span>Was this helpful?</span>
+        <button class="feedback-btn" id="thumbsUp" aria-label="Helpful">👍</button>
+        <button class="feedback-btn" id="thumbsDown" aria-label="Not helpful">👎</button>
+      </div>
+    </div>
+
+    <!-- Recent decisions -->
+    <div class="recent-panel" id="recentPanel">
+      <h3>🕓 Recent Decisions</h3>
+      <div id="recentList"><p class="recent-empty">No decisions yet.</p></div>
+    </div>
+
+    <!-- Nudge -->
+    <div class="nudge-section">
+      <button class="nudge-btn" id="nudgeBtn">🎲 What should I do right now?</button>
+      <div class="nudge-result" id="nudgeResult"></div>
+    </div>
+
+    <!-- Quote -->
+    <div class="quote-card" id="quoteCard">
+      <p class="quote-text"></p>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span class="quote-author"></span>
+        <button class="quote-refresh" id="quoteRefresh">↻ next</button>
+      </div>
+    </div>
+
+    <!-- Favorites -->
+    <div class="favorites-panel">
+      <h3>🔖 Saved Decisions</h3>
+      <div id="favoritesList"></div>
+    </div>
+  </div>
+  <footer class="footer" style="max-width:680px">🤔 Decision Maker for Overthinkers · Built by VIKAAS ·</footer>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════
+   AUTH
+═══════════════════════════════════════════════════════════════════════════ */
+const USERS_KEY='dm_users',SESSION_KEY='dm_session';
+function getUsers(){try{return JSON.parse(localStorage.getItem(USERS_KEY))||{};}catch{return {};}}
+function saveUsers(u){localStorage.setItem(USERS_KEY,JSON.stringify(u));}
+function hashPw(pw){let h=5381;for(let i=0;i<pw.length;i++)h=((h<<5)+h)^pw.charCodeAt(i);return(h>>>0).toString(36);}
+function getSession(){try{const s=sessionStorage.getItem(SESSION_KEY)||localStorage.getItem(SESSION_KEY+'_remember');return s?JSON.parse(s):null;}catch{return null;}}
+function setSession(username,remember){const d=JSON.stringify({username,ts:Date.now()});sessionStorage.setItem(SESSION_KEY,d);if(remember)localStorage.setItem(SESSION_KEY+'_remember',d);}
+function clearSession(){sessionStorage.removeItem(SESSION_KEY);localStorage.removeItem(SESSION_KEY+'_remember');}
+function isLoggedIn(){return!!getSession();}
+function currentUser(){return getSession()?.username||null;}
+function validateEmail(e){return/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);}
+function validatePassword(pw){return{length:pw.length>=8,upper:/[A-Z]/.test(pw),lower:/[a-z]/.test(pw),number:/[0-9]/.test(pw),special:/[^A-Za-z0-9]/.test(pw)};}
+function passwordStrength(pw){const v=validatePassword(pw),s=Object.values(v).filter(Boolean).length;return s<=2?'weak':s<=4?'medium':'strong';}
+function allReqsMet(pw){return Object.values(validatePassword(pw)).every(Boolean);}
+function signup(email,password){
+  if(!validateEmail(email))return{ok:false,msg:'Please enter a valid email address.'};
+  if(!allReqsMet(password))return{ok:false,msg:'Password does not meet all requirements.'};
+  const users=getUsers();
+  if(users[email.toLowerCase()])return{ok:false,msg:'An account with this email already exists.'};
+  users[email.toLowerCase()]={email,username:email.split('@')[0],password:hashPw(password),createdAt:Date.now()};
+  saveUsers(users);setSession(users[email.toLowerCase()].username,false);
+  return{ok:true,username:users[email.toLowerCase()].username};
+}
+function login(email,password,remember){
+  const users=getUsers(),user=users[email.toLowerCase()];
+  if(!user)return{ok:false,msg:'No account found with this email.'};
+  if(user.password!==hashPw(password))return{ok:false,msg:'Incorrect password. Try again.'};
+  setSession(user.username,remember);return{ok:true,username:user.username};
+}
+function logout(){clearSession();go('login');}
+function requestReset(email){
+  const users=getUsers();
+  if(!users[email.toLowerCase()])return{ok:false,msg:'No account found with this email.'};
+  const token=Math.random().toString(36).slice(2,10).toUpperCase();
+  localStorage.setItem('dm_reset_'+email.toLowerCase(),JSON.stringify({token,ts:Date.now()}));
+  return{ok:true,token};
+}
+function resetPassword(email,token,newPw){
+  const stored=JSON.parse(localStorage.getItem('dm_reset_'+email.toLowerCase())||'null');
+  if(!stored||stored.token!==token)return{ok:false,msg:'Invalid reset code.'};
+  if(Date.now()-stored.ts>15*60*1000)return{ok:false,msg:'Reset code expired.'};
+  if(!allReqsMet(newPw))return{ok:false,msg:'Password does not meet all requirements.'};
+  const users=getUsers();
+  if(!users[email.toLowerCase()])return{ok:false,msg:'Account not found.'};
+  users[email.toLowerCase()].password=hashPw(newPw);saveUsers(users);
+  localStorage.removeItem('dm_reset_'+email.toLowerCase());return{ok:true};
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   TOAST & THEME
+═══════════════════════════════════════════════════════════════════════════ */
+let _tt;
+function showToast(msg,type='success'){
+  const el=document.getElementById('toast');if(!el)return;
+  el.textContent=msg;el.className='toast show '+type;
+  clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove('show'),3000);
+}
+function initTheme(){if(localStorage.getItem('dm_theme')==='light')document.body.classList.add('light');}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ROUTER
+═══════════════════════════════════════════════════════════════════════════ */
+function go(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const el=document.getElementById('page-'+page);
+  if(el){el.classList.add('active');window.scrollTo(0,0);}
+  // Update nav auth links
+  const s=getSession();
+  const homeAuth=document.getElementById('homeAuthLink');
+  const homeCta=document.getElementById('homeCtaBtn');
+  if(homeAuth&&s){homeAuth.textContent='👤 '+s.username;homeAuth.onclick=()=>go('app');}
+  if(homeCta&&s){homeCta.textContent='Open App →';homeCta.onclick=()=>go('app');}
+  const artAuth=document.getElementById('articlesAuthLink');
+  if(artAuth&&s){artAuth.textContent='👤 '+s.username;artAuth.onclick=()=>go('app');}
+  const aboutAuth=document.getElementById('aboutAuthLink');
+  if(aboutAuth&&s){aboutAuth.textContent='👤 '+s.username;aboutAuth.onclick=()=>go('app');}
+  // Page-specific init
+  if(page==='app')initApp();
+  if(page==='quiz')initQuiz();
+  if(page==='articles')initArticles();
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   LOGIN PAGE
+═══════════════════════════════════════════════════════════════════════════ */
+document.getElementById('loginPwToggle').addEventListener('click',()=>{const i=document.getElementById('loginPw');i.type=i.type==='password'?'text':'password';});
+function doLogin(){
+  const email=document.getElementById('loginEmail').value.trim();
+  const pw=document.getElementById('loginPw').value;
+  const rem=document.getElementById('rememberMe').checked;
+  const errEl=document.getElementById('loginError');errEl.classList.remove('visible');
+  if(!email||!pw){errEl.textContent='Please fill in all fields.';errEl.classList.add('visible');return;}
+  const r=login(email,pw,rem);
+  if(!r.ok){errEl.textContent=r.msg;errEl.classList.add('visible');return;}
+  showToast('✅ Welcome back, '+r.username+'!');
+  setTimeout(()=>go('quiz'),700);
+}
+document.getElementById('loginBtn').addEventListener('click',doLogin);
+document.getElementById('loginPw').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+document.getElementById('forgotLink').addEventListener('click',e=>{e.preventDefault();document.getElementById('loginCard').style.display='none';document.getElementById('forgotCard').style.display='flex';});
+document.getElementById('backToLogin').addEventListener('click',e=>{e.preventDefault();document.getElementById('forgotCard').style.display='none';document.getElementById('loginCard').style.display='flex';});
+let _resetEmail='';
+document.getElementById('sendResetBtn').addEventListener('click',()=>{
+  const email=document.getElementById('resetEmail').value.trim();
+  const errEl=document.getElementById('resetError');errEl.classList.remove('visible');
+  if(!email){errEl.textContent='Please enter your email.';errEl.classList.add('visible');return;}
+  const r=requestReset(email);
+  if(!r.ok){errEl.textContent=r.msg;errEl.classList.add('visible');return;}
+  _resetEmail=email;document.getElementById('resetTokenDisplay').textContent=r.token;
+  document.getElementById('resetStep1').style.display='none';document.getElementById('resetStep2').style.display='flex';
+});
+document.getElementById('resetPwToggle').addEventListener('click',()=>{const i=document.getElementById('resetNewPw');i.type=i.type==='password'?'text':'password';});
+document.getElementById('confirmResetBtn').addEventListener('click',()=>{
+  const code=document.getElementById('resetCode').value.trim().toUpperCase();
+  const newPw=document.getElementById('resetNewPw').value;
+  const errEl=document.getElementById('resetStep2Error'),sucEl=document.getElementById('resetSuccess');
+  errEl.classList.remove('visible');sucEl.classList.remove('visible');
+  const r=resetPassword(_resetEmail,code,newPw);
+  if(!r.ok){errEl.textContent=r.msg;errEl.classList.add('visible');return;}
+  sucEl.textContent='✅ Password updated! Redirecting...';sucEl.classList.add('visible');
+  setTimeout(()=>{document.getElementById('forgotCard').style.display='none';document.getElementById('loginCard').style.display='flex';},2000);
+});
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SIGNUP PAGE
+═══════════════════════════════════════════════════════════════════════════ */
+const mkToggle=(btnId,inputId)=>document.getElementById(btnId).addEventListener('click',()=>{const i=document.getElementById(inputId);i.type=i.type==='password'?'text':'password';});
+mkToggle('signupPwToggle','signupPw');mkToggle('confirmPwToggle','signupConfirm');
+document.getElementById('signupPw').addEventListener('input',()=>{
+  const pw=document.getElementById('signupPw').value;
+  const wrap=document.getElementById('strengthWrap'),reqs=document.getElementById('pwReqs');
+  if(!pw){wrap.style.display='none';reqs.style.display='none';return;}
+  wrap.style.display='block';reqs.style.display='grid';
+  const s=passwordStrength(pw);
+  const labels={weak:'🔴 Weak',medium:'🟠 Medium',strong:'🟢 Strong'};
+  wrap.className='strength-wrap strength-'+s;
+  document.getElementById('strengthLabel').textContent=labels[s];
+  const v=validatePassword(pw);
+  document.getElementById('req-length').classList.toggle('met',v.length);
+  document.getElementById('req-upper').classList.toggle('met',v.upper);
+  document.getElementById('req-lower').classList.toggle('met',v.lower);
+  document.getElementById('req-number').classList.toggle('met',v.number);
+  document.getElementById('req-special').classList.toggle('met',v.special);
+});
+document.getElementById('signupBtn').addEventListener('click',()=>{
+  const email=document.getElementById('signupEmail').value.trim();
+  const pw=document.getElementById('signupPw').value;
+  const confirm=document.getElementById('signupConfirm').value;
+  const errEl=document.getElementById('signupError');errEl.classList.remove('visible');
+  if(!email||!pw||!confirm){errEl.textContent='Please fill in all fields.';errEl.classList.add('visible');return;}
+  if(pw!==confirm){errEl.textContent='Passwords do not match.';errEl.classList.add('visible');return;}
+  const r=signup(email,pw);
+  if(!r.ok){errEl.textContent=r.msg;errEl.classList.add('visible');return;}
+  showToast('🎉 Account created! Welcome, '+r.username+'!');
+  setTimeout(()=>go('quiz'),800);
+});
+</script>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════
+   QUIZ PAGE
+═══════════════════════════════════════════════════════════════════════════ */
+const QUESTIONS=[
+  {text:"It's Sunday afternoon and you have no plans. What do you actually end up doing?",options:[
+    {text:'📚 Work on something productive — a project, skill, or goal',weights:{ambitious:3,disciplined:2}},
+    {text:'🛋️ Fully relax — watch something, nap, do absolutely nothing',weights:{chill:3,balanced:1}},
+    {text:'🎨 Create something — draw, write, make music, explore an idea',weights:{creative:3,balanced:1}},
+    {text:'📋 Plan and organise — prep for the week, clean, sort things out',weights:{disciplined:3,ambitious:1}},
+  ]},
+  {text:"You have a big decision to make. What's your first instinct?",options:[
+    {text:'📊 Make a pros and cons list and analyse everything logically',weights:{disciplined:3,balanced:2}},
+    {text:'💭 Go with my gut — I usually just know',weights:{chill:2,creative:2}},
+    {text:'🚀 Ask: which option moves me closer to my goals?',weights:{ambitious:3,disciplined:1}},
+    {text:"⚖️ Sleep on it and see how I feel in the morning",weights:{balanced:3,chill:1}},
+  ]},
+  {text:"When you're stressed, what do you usually do?",options:[
+    {text:'🏃 Channel it into action — work harder, exercise, stay busy',weights:{ambitious:2,disciplined:2}},
+    {text:'😌 Decompress — music, food, sleep, or just doing nothing',weights:{chill:3,balanced:1}},
+    {text:'🎨 Express it creatively — journal, draw, vent through art',weights:{creative:3,balanced:1}},
+    {text:'🤝 Talk it through with someone I trust',weights:{balanced:2,chill:2}},
+  ]},
+  {text:"Someone tells you to 'just relax, stop overthinking it.' Your reaction?",options:[
+    {text:"😤 Frustrated — there's always more to think about and do",weights:{ambitious:3,disciplined:1}},
+    {text:"😌 Relieved — honestly, that's exactly what I needed to hear",weights:{chill:3,balanced:1}},
+    {text:"🤔 Conflicted — I know they're right but I can't help it",weights:{balanced:2,creative:2}},
+    {text:'🎨 Inspired — free time actually sparks my best ideas',weights:{creative:3,chill:1}},
+  ]},
+  {text:"What does your ideal version of a 'good day' look like?",options:[
+    {text:'✅ I crushed my to-do list and made real progress on my goals',weights:{disciplined:3,ambitious:2}},
+    {text:"😊 I felt good, rested, and didn't stress about anything",weights:{chill:3,balanced:1}},
+    {text:'💡 I had a creative breakthrough or learned something new',weights:{creative:3,balanced:1}},
+    {text:'🔄 I made steady progress without burning out',weights:{balanced:3,disciplined:1}},
+  ]}
+];
+const PERSONALITY_TYPES={
+  ambitious:{emoji:'🚀',label:'The Locked-In Grinder',desc:"You're goal-oriented, driven, and always thinking about the next move. You prefer productive choices and tend to push through discomfort to get results. Your biggest challenge? Knowing when to rest."},
+  chill:{emoji:'🌊',label:'The Soft Overthinker',desc:"You value peace, comfort, and emotional wellbeing. You overthink, but gently — you're not trying to conquer the world, just find your place in it. Your strength is self-awareness."},
+  disciplined:{emoji:'🎯',label:'The Rational Analyzer',desc:"You're structured, methodical, and prefer logic over impulse. You make decisions carefully and stick to them. Your challenge is learning to trust your gut when the data isn't clear."},
+  creative:{emoji:'🎨',label:'The Chaos Thinker',desc:"You think in possibilities, not rules. You're imaginative, flexible, and often see angles others miss. Your challenge is committing to one path when every option looks interesting."},
+  balanced:{emoji:'⚖️',label:'The Calm Strategist',desc:"You're the rare person who can hold two opposing ideas at once. You weigh both sides, consider feelings and facts, and usually land on a thoughtful middle ground. People trust your judgment."}
+};
+let currentQ=0,quizAnswers=new Array(QUESTIONS.length).fill(null);
+
+function initQuiz(){
+  const s=getSession();
+  const lb=document.getElementById('quizLogoutBtn');
+  if(lb){if(s){lb.style.display='inline';lb.textContent='Log out ('+s.username+')';lb.onclick=logout;}else{lb.style.display='none';}}
+  const existing=JSON.parse(localStorage.getItem('dm_profile')||'null');
+  const qw=document.querySelector('.quiz-wrapper');
+  const oldBanner=document.getElementById('quizBanner');if(oldBanner)oldBanner.remove();
+  if(existing?.personality&&qw){
+    const banner=document.createElement('div');banner.id='quizBanner';
+    banner.style.cssText='background:rgba(129,140,248,0.08);border:1px solid rgba(129,140,248,0.2);border-radius:12px;padding:.85rem 1rem;font-size:.85rem;color:var(--text-muted);display:flex;justify-content:space-between;align-items:center;gap:1rem';
+    banner.innerHTML=`<span>You're already a <strong style="color:var(--accent)">${existing.personalityLabel}</strong></span><button onclick="go('app')" style="color:var(--accent);font-weight:600;background:none;border:none;cursor:pointer;font-family:inherit;white-space:nowrap">Skip to app →</button>`;
+    qw.insertBefore(banner,document.getElementById('progressWrap'));
+  }
+  currentQ=0;quizAnswers=new Array(QUESTIONS.length).fill(null);
+  document.getElementById('resultCard').style.display='none';
+  document.getElementById('questionCard').style.display='flex';
+  document.getElementById('progressWrap').style.display='flex';
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const q=QUESTIONS[currentQ];
+  document.getElementById('questionNum').textContent='Question '+(currentQ+1);
+  document.getElementById('questionText').textContent=q.text;
+  document.getElementById('quizError').classList.remove('visible');
+  const pct=Math.round((currentQ/QUESTIONS.length)*100);
+  document.getElementById('progressFill').style.width=pct+'%';
+  document.getElementById('progressText').textContent='Question '+(currentQ+1)+' of '+QUESTIONS.length;
+  document.getElementById('progressPct').textContent=pct+'%';
+  const container=document.getElementById('optionsContainer');container.innerHTML='';
+  q.options.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='option-btn'+(quizAnswers[currentQ]===i?' selected':'');
+    btn.innerHTML=`<span class="opt-dot"></span>${opt.text}`;
+    btn.addEventListener('click',()=>{
+      quizAnswers[currentQ]=i;
+      container.querySelectorAll('.option-btn').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');
+    });
+    container.appendChild(btn);
+  });
+  document.getElementById('prevBtn').style.display=currentQ>0?'block':'none';
+  document.getElementById('nextBtn').textContent=currentQ===QUESTIONS.length-1?'See My Result →':'Next →';
+}
+
+function calcQuizWeights(){
+  const w={ambitious:0,chill:0,disciplined:0,creative:0,balanced:0};
+  quizAnswers.forEach((ai,qi)=>{
+    if(ai===null)return;
+    const ow=QUESTIONS[qi].options[ai].weights;
+    for(const[k,v]of Object.entries(ow))w[k]=(w[k]||0)+v;
+  });
+  return w;
+}
+
+function showQuizResult(){
+  const w=calcQuizWeights();
+  const total=Object.values(w).reduce((s,v)=>s+v,0)||1;
+  const top=Object.entries(w).sort((a,b)=>b[1]-a[1])[0][0];
+  const type=PERSONALITY_TYPES[top];
+  document.getElementById('resultEmoji').textContent=type.emoji;
+  document.getElementById('resultType').textContent=type.label;
+  document.getElementById('resultDesc').textContent=type.desc;
+  const barsEl=document.getElementById('traitBars');barsEl.innerHTML='';
+  Object.entries(w).sort((a,b)=>b[1]-a[1]).forEach(([trait,val])=>{
+    const pct=Math.round((val/total)*100);
+    const emoji={ambitious:'🚀',chill:'🌊',disciplined:'🎯',creative:'🎨',balanced:'⚖️'}[trait];
+    const row=document.createElement('div');row.className='trait-row';
+    row.innerHTML=`<span class="trait-name">${emoji} ${trait}</span><div class="trait-track"><div class="trait-fill" style="width:0%" data-pct="${pct}"></div></div><span class="trait-pct">${pct}%</span>`;
+    barsEl.appendChild(row);
+  });
+  requestAnimationFrame(()=>barsEl.querySelectorAll('.trait-fill').forEach(el=>el.style.width=el.dataset.pct+'%'));
+  const s=getSession();
+  localStorage.setItem('dm_profile',JSON.stringify({personality:top,personalityLabel:type.emoji+' '+type.label,quizWeights:w,quizAnswers,name:s?.username||'Guest'}));
+  document.getElementById('questionCard').style.display='none';
+  document.getElementById('progressWrap').style.display='none';
+  document.getElementById('resultCard').style.display='flex';
+}
+
+document.getElementById('nextBtn').addEventListener('click',()=>{
+  if(quizAnswers[currentQ]===null){const e=document.getElementById('quizError');e.textContent='Please select an option to continue.';e.classList.add('visible');return;}
+  if(currentQ<QUESTIONS.length-1){currentQ++;renderQuestion();}else{showQuizResult();}
+});
+document.getElementById('prevBtn').addEventListener('click',()=>{if(currentQ>0){currentQ--;renderQuestion();}});
+document.getElementById('retakeBtn').addEventListener('click',()=>{
+  currentQ=0;quizAnswers=new Array(QUESTIONS.length).fill(null);
+  document.getElementById('resultCard').style.display='none';
+  document.getElementById('questionCard').style.display='flex';
+  document.getElementById('progressWrap').style.display='flex';
+  renderQuestion();
+});
+</script>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════
+   ARTICLES PAGE
+═══════════════════════════════════════════════════════════════════════════ */
+const ARTICLES=[
+  {id:'love',cat:'love',emoji:'💕',title:'Why You Overthink Every Text You Send',excerpt:"That 3-second read receipt spiral? Here's why your brain does it and how to stop.",body:`<p>You send a message. They read it. No reply. And suddenly your brain is running a full investigation.</p><p><strong>Why does this happen?</strong> It's called "ambiguity anxiety" — when we don't have enough information, our brains fill in the gaps with worst-case scenarios.</p><p>The truth is: most people are just busy, distracted, or bad at replying. Their silence is almost never about you.</p><p><strong>What actually helps:</strong> Give yourself a time limit. If you've been spiraling for more than 10 minutes, do something else. The reply will come (or it won't), and either way, you'll be okay.</p>`},
+  {id:'love2',cat:'love',emoji:'💔',title:"When You Like Someone But Can't Tell If They Like You Back",excerpt:'The mixed signals, the "maybe", the overthinking every interaction.',body:`<p>Mixed signals are the worst. One day they're warm and attentive, the next they're distant.</p><p><strong>Here's the uncomfortable truth:</strong> if someone is consistently unclear about their feelings, that IS their answer. Clarity is a choice. People who want to be with you make it obvious.</p><p><strong>The move:</strong> If you've been wondering for more than a few weeks, it's okay to ask directly. "Hey, I like spending time with you — are we on the same page?" is a complete sentence.</p>`},
+  {id:'life',cat:'life',emoji:'🌱',title:'The Paralysis of Too Many Options',excerpt:"More choices don't make you happier. Science says the opposite.",body:`<p>Barry Schwartz called it the "Paradox of Choice" — the more options we have, the harder it is to decide, and the less satisfied we are with whatever we choose.</p><p><strong>The fix isn't fewer options</strong> — it's a better decision framework. Set a time limit. Pick the option that aligns with your values, not the one that looks best on paper.</p><p>A good decision made now beats a perfect decision made never.</p>`},
+  {id:'life2',cat:'life',emoji:'⏰',title:"You're Not Behind. You're Just Comparing Wrong.",excerpt:"Everyone seems to have it figured out except you. Here's why that's an illusion.",body:`<p>Social media shows you everyone's highlight reel. You see the internship announcement, the graduation photo — not the 3am anxiety, the failed applications, the quiet struggles.</p><p><strong>Comparison is a rigged game.</strong> You're comparing your behind-the-scenes to everyone else's final cut.</p><p>Your timeline is yours. The only comparison that matters is you vs. you from last year.</p>`},
+  {id:'friendships',cat:'friendships',emoji:'🤝',title:'Are You the One Who Always Overthinks the Group Chat?',excerpt:"Reading tone in texts, replaying conversations — this one's for you.",body:`<p>You send a message to the group chat. No one responds immediately. Your brain: "They're all talking about me in a separate chat."</p><p><strong>This is called hypervigilance in social situations</strong> — and it's exhausting. Your friends are not analyzing your every word the way you analyze theirs.</p><p><strong>Practice this:</strong> When you catch yourself spiraling, ask "Is there actual evidence that something is wrong, or am I filling in blanks?" Usually, it's the latter.</p>`},
+  {id:'friendships2',cat:'friendships',emoji:'🌙',title:"When Friendships Drift and You Don't Know Why",excerpt:"You used to be close. Now it's just occasional likes on Instagram.",body:`<p>Some friendships don't end with a fight. They just... fade.</p><p><strong>The truth:</strong> most friendship drift is nobody's fault. People change, priorities shift, life gets busy.</p><p>If you miss someone, reach out. A simple "hey, I've been thinking about you" is enough. Not every friendship is meant to last forever. Some are meant for a season, and that season was still worth having.</p>`},
+  {id:'family',cat:'family',emoji:'🏠',title:'When Family Expectations Feel Like a Weight',excerpt:"Navigating what your family wants vs what you want.",body:`<p>Your parents have a plan for your life. It's detailed, it's specific, and it's not quite yours.</p><p><strong>Here's what's true:</strong> your family's expectations usually come from love, even when they feel like pressure.</p><p><strong>The conversation worth having:</strong> not "I'm doing what I want" but "I want to show you why this path makes sense for me." Bring evidence. Bring a plan. Most parents respond better to confidence than rebellion.</p>`},
+  {id:'family2',cat:'family',emoji:'💬',title:'How to Talk to Your Parents About Things That Actually Matter',excerpt:"The conversations you keep putting off because you don't know how to start them.",body:`<p>There are things you want to tell your parents — about your struggles, your doubts, your real feelings — but every time you try, it comes out wrong.</p><p><strong>How to start:</strong> pick a calm moment. Start with "I've been wanting to talk to you about something." Keep it simple. You don't have to have the whole conversation at once.</p><p>The first conversation is always the hardest. After that, it gets easier.</p>`},
+  {id:'career',cat:'career',emoji:'🎯',title:'Should You Take the Opportunity or Wait for a Better One?',excerpt:'The "what if something better comes along" trap is real.',body:`<p>An opportunity shows up. It's good — not perfect, but good. And immediately your brain starts asking: "But what if I wait and something better comes along?"</p><p><strong>The rule:</strong> if an opportunity is 70% of what you want, take it. You learn more from doing than from waiting. And the next opportunity usually comes because of the one you took, not despite it.</p>`},
+  {id:'mindset',cat:'mindset',emoji:'🧠',title:"You Don't Need More Information. You Need Permission.",excerpt:"Most overthinking isn't about lacking facts — it's about lacking confidence.",body:`<p>You've researched it. You've made the pros and cons list. And you still can't decide.</p><p>Here's the uncomfortable truth: you already know what you want to do. You're just looking for someone to tell you it's okay.</p><p><strong>How to build self-trust:</strong> start with small decisions. Make them quickly, without second-guessing. Notice that most of them turn out fine.</p>`},
+  {id:'mindset2',cat:'mindset',emoji:'🌙',title:"Why Your Brain Won't Let You Sleep at 2am",excerpt:"The late-night thought spiral is real. Here's what's actually happening.",body:`<p>It's 2am. You should be asleep. Instead, you're replaying a conversation from three years ago.</p><p><strong>Why does this happen at night?</strong> During the day, you're distracted. At night, there's nothing to drown out your thoughts.</p><p><strong>What actually helps:</strong> Keep a "worry journal" — 10 minutes before bed, write down everything on your mind. Your 2am thoughts are not reliable. Everything feels more catastrophic at night.</p>`}
+];
+
+let activeFilter='all';
+function initArticles(){
+  const s=getSession();
+  const al=document.getElementById('articlesAuthLink');
+  if(al&&s){al.textContent='👤 '+s.username;al.onclick=()=>go('app');}
+  renderArticles();
+  document.querySelectorAll('.filter-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      activeFilter=btn.dataset.cat;
+      document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');renderArticles();
+    });
+  });
+  document.getElementById('modalClose').addEventListener('click',closeArticleModal);
+  document.getElementById('articleModal').addEventListener('click',e=>{if(e.target===document.getElementById('articleModal'))closeArticleModal();});
+}
+function renderArticles(){
+  const grid=document.getElementById('articlesGrid');
+  const filtered=activeFilter==='all'?ARTICLES:ARTICLES.filter(a=>a.cat===activeFilter);
+  grid.innerHTML=filtered.map(a=>`<div class="article-card" data-id="${a.id}"><div class="article-emoji">${a.emoji}</div><span class="article-tag">${a.cat.charAt(0).toUpperCase()+a.cat.slice(1)}</span><div class="article-title">${a.title}</div><div class="article-excerpt">${a.excerpt}</div><div class="article-read">Read article →</div></div>`).join('');
+  grid.querySelectorAll('.article-card').forEach(card=>card.addEventListener('click',()=>openArticle(card.dataset.id)));
+}
+function openArticle(id){
+  const a=ARTICLES.find(x=>x.id===id);if(!a)return;
+  document.getElementById('modalTag').textContent=a.cat.charAt(0).toUpperCase()+a.cat.slice(1);
+  document.getElementById('modalTitle').textContent=a.title;
+  document.getElementById('modalBody').innerHTML=a.body;
+  document.getElementById('articleModal').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeArticleModal(){document.getElementById('articleModal').classList.remove('open');document.body.style.overflow='';}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeArticleModal();});
+</script>

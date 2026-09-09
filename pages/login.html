@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — Decision Maker</title>
+  <link rel="stylesheet" href="../css/theme.css" />
+  <link rel="stylesheet" href="../css/shared.css" />
+  <link rel="stylesheet" href="../css/auth.css" />
+</head>
+<body class="page">
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Nav -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="../index.html" class="nav-logo">🤔 Decision Maker</a>
+      <div class="nav-links">
+        <a href="../index.html"    class="nav-link">Home</a>
+        <a href="articles.html"   class="nav-link">Articles</a>
+        <a href="about.html"      class="nav-link">About</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="auth-page">
+
+    <div class="auth-logo">
+      <div class="logo-title">🤔 Decision Maker</div>
+      <div class="logo-tag">For Overthinkers</div>
+    </div>
+
+    <!-- Login -->
+    <div class="auth-card" id="loginCard">
+      <h2>Welcome back 👋</h2>
+      <p class="auth-sub">Log in to continue</p>
+
+      <div class="field">
+        <label for="loginEmail">Email</label>
+        <input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="email" />
+      </div>
+
+      <div class="field">
+        <label for="loginPw">Password</label>
+        <div class="password-wrap">
+          <input type="password" id="loginPw" placeholder="••••••••" autocomplete="current-password" />
+          <button class="pw-toggle" id="pwToggle" type="button" aria-label="Show password">👁</button>
+        </div>
+      </div>
+
+      <div class="auth-row">
+        <label class="checkbox-label">
+          <input type="checkbox" id="rememberMe" /> Remember me
+        </label>
+        <a href="#" class="forgot-link" id="forgotLink">Forgot password?</a>
+      </div>
+
+      <div class="error-msg" id="loginError" role="alert"></div>
+
+      <button class="btn-primary" id="loginBtn">Log In →</button>
+
+      <div class="auth-footer">
+        No account? <a href="signup.html">Sign up free</a>
+      </div>
+    </div>
+
+    <!-- Forgot password -->
+    <div class="auth-card" id="forgotCard" style="display:none">
+      <h2>Reset Password 🔑</h2>
+      <p class="auth-sub">We'll walk you through it</p>
+
+      <div id="resetStep1" style="display:flex;flex-direction:column;gap:1rem">
+        <div class="field">
+          <label for="resetEmail">Email</label>
+          <input type="email" id="resetEmail" placeholder="you@example.com" />
+        </div>
+        <div class="error-msg" id="resetError" role="alert"></div>
+        <button class="btn-primary" id="sendResetBtn">Send Reset Code →</button>
+      </div>
+
+      <div id="resetStep2" style="display:none;flex-direction:column;gap:1rem">
+        <div class="reset-sent">
+          <div class="reset-icon">📬</div>
+          <h3>Code sent!</h3>
+          <p>Your demo reset code is shown below.</p>
+          <code id="resetTokenDisplay" style="font-size:0.9rem;color:var(--accent);background:rgba(129,140,248,0.1);padding:0.4rem 0.9rem;border-radius:8px;letter-spacing:0.1em"></code>
+        </div>
+        <div class="field">
+          <label for="resetCode">Enter Code</label>
+          <input type="text" id="resetCode" placeholder="Paste code here" style="text-transform:uppercase;letter-spacing:0.1em" />
+        </div>
+        <div class="field">
+          <label for="resetNewPw">New Password</label>
+          <div class="password-wrap">
+            <input type="password" id="resetNewPw" placeholder="••••••••" />
+            <button class="pw-toggle" id="resetPwToggle" type="button">👁</button>
+          </div>
+        </div>
+        <div class="error-msg"   id="resetStep2Error" role="alert"></div>
+        <div class="success-msg" id="resetSuccess"    role="status"></div>
+        <button class="btn-primary" id="confirmResetBtn">Set New Password →</button>
+      </div>
+
+      <div class="auth-footer">
+        <a href="#" id="backToLogin">← Back to login</a>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="../js/auth.js"></script>
+  <script src="../js/genz.js"></script>
+  <script>
+    redirectIfLoggedIn('quiz.html');
+    initThemeToggle();
+
+    // Password toggle
+    document.getElementById('pwToggle').addEventListener('click', () => {
+      const i = document.getElementById('loginPw');
+      i.type = i.type === 'password' ? 'text' : 'password';
+    });
+
+    // Login
+    function doLogin() {
+      const email  = document.getElementById('loginEmail').value.trim();
+      const pw     = document.getElementById('loginPw').value;
+      const rem    = document.getElementById('rememberMe').checked;
+      const errEl  = document.getElementById('loginError');
+      errEl.classList.remove('visible');
+      if (!email || !pw) { errEl.textContent = 'Please fill in all fields.'; errEl.classList.add('visible'); return; }
+      const r = login(email, pw, rem);
+      if (!r.ok) { errEl.textContent = r.msg; errEl.classList.add('visible'); return; }
+      showToast('✅ Welcome back, ' + r.username + '!');
+      setTimeout(() => { window.location.href = 'quiz.html'; }, 700);
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', doLogin);
+    document.getElementById('loginPw').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+    // Forgot password
+    document.getElementById('forgotLink').addEventListener('click', e => {
+      e.preventDefault();
+      document.getElementById('loginCard').style.display  = 'none';
+      document.getElementById('forgotCard').style.display = 'flex';
+    });
+    document.getElementById('backToLogin').addEventListener('click', e => {
+      e.preventDefault();
+      document.getElementById('forgotCard').style.display = 'none';
+      document.getElementById('loginCard').style.display  = 'flex';
+    });
+
+    let _resetEmail = '';
+    document.getElementById('sendResetBtn').addEventListener('click', () => {
+      const email = document.getElementById('resetEmail').value.trim();
+      const errEl = document.getElementById('resetError');
+      errEl.classList.remove('visible');
+      if (!email) { errEl.textContent = 'Please enter your email.'; errEl.classList.add('visible'); return; }
+      const r = requestReset(email);
+      if (!r.ok) { errEl.textContent = r.msg; errEl.classList.add('visible'); return; }
+      _resetEmail = email;
+      document.getElementById('resetTokenDisplay').textContent = r.token;
+      document.getElementById('resetStep1').style.display = 'none';
+      document.getElementById('resetStep2').style.display = 'flex';
+    });
+
+    document.getElementById('resetPwToggle').addEventListener('click', () => {
+      const i = document.getElementById('resetNewPw');
+      i.type = i.type === 'password' ? 'text' : 'password';
+    });
+
+    document.getElementById('confirmResetBtn').addEventListener('click', () => {
+      const code  = document.getElementById('resetCode').value.trim().toUpperCase();
+      const newPw = document.getElementById('resetNewPw').value;
+      const errEl = document.getElementById('resetStep2Error');
+      const sucEl = document.getElementById('resetSuccess');
+      errEl.classList.remove('visible'); sucEl.classList.remove('visible');
+      const r = resetPassword(_resetEmail, code, newPw);
+      if (!r.ok) { errEl.textContent = r.msg; errEl.classList.add('visible'); return; }
+      sucEl.textContent = '✅ Password updated! Redirecting...';
+      sucEl.classList.add('visible');
+      setTimeout(() => {
+        document.getElementById('forgotCard').style.display = 'none';
+        document.getElementById('loginCard').style.display  = 'flex';
+      }, 2000);
+    });
+  </script>
+</body>
+</html>

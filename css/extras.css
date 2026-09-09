@@ -1,0 +1,315 @@
+/* ── Gen Z features & app extras ───────────────────────────────────────────── */
+
+/* ── Nav ── */
+.top-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.85rem 1.5rem;
+  background: rgba(8,11,20,0.8);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 200; width: 100%;
+}
+.nav-logo {
+  font-size: 1rem; font-weight: 800;
+  background: linear-gradient(135deg, #a5b4fc, #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  text-decoration: none;
+}
+.nav-links { display: flex; align-items: center; gap: 0.35rem; }
+.nav-link {
+  color: var(--text-dim); font-size: 0.82rem; text-decoration: none;
+  padding: 0.35rem 0.7rem; border-radius: var(--radius-sm);
+  transition: color var(--transition), background var(--transition);
+  background: none; border: none; cursor: pointer;
+}
+.nav-link:hover { color: var(--text); background: rgba(129,140,248,0.08); }
+.nav-cta {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff; font-size: 0.82rem; font-weight: 600;
+  padding: 0.4rem 1rem; border-radius: var(--radius-sm); text-decoration: none;
+  transition: opacity var(--transition), transform var(--transition);
+}
+.nav-cta:hover { opacity: 0.9; transform: translateY(-1px); }
+
+/* ── Mood bar ── */
+.mood-bar {
+  background: var(--bg-glass); backdrop-filter: blur(12px);
+  border: 1px solid var(--border); border-radius: var(--radius-md);
+  padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.75rem;
+}
+.mood-bar-label { font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; }
+.mood-options { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+.mood-btn {
+  background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: 20px; padding: 0.35rem 0.85rem;
+  font-size: 0.8rem; color: var(--text-muted); cursor: pointer;
+  transition: all var(--transition); -webkit-tap-highlight-color: transparent;
+}
+.mood-btn:hover { border-color: var(--accent); color: var(--text); transform: translateY(-1px); }
+.mood-btn.active {
+  border-color: var(--accent); background: rgba(129,140,248,0.12);
+  color: var(--text); box-shadow: 0 0 12px rgba(129,140,248,0.2);
+}
+
+/* ── Overthinking meter ── */
+.overthink-meter {
+  background: var(--bg-glass); backdrop-filter: blur(12px);
+  border: 1px solid var(--border); border-radius: var(--radius-md);
+  padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.6rem;
+}
+.overthink-header { display: flex; justify-content: space-between; align-items: center; }
+.overthink-title { font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; }
+.overthink-level { font-size: 0.82rem; font-weight: 600; color: var(--accent); }
+.overthink-track { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.overthink-fill {
+  height: 100%; border-radius: 4px; width: 0%;
+  background: linear-gradient(90deg, var(--success), var(--accent), var(--error));
+  transition: width 0.6s cubic-bezier(0.34,1.56,0.64,1);
+}
+.overthink-stages { display: flex; justify-content: space-between; font-size: 0.65rem; color: var(--text-dim); }
+
+/* ── Nudge ── */
+.nudge-btn {
+  width: 100%; padding: 0.9rem 1.25rem;
+  background: linear-gradient(135deg, rgba(129,140,248,0.1), rgba(192,132,252,0.1));
+  border: 1px solid rgba(129,140,248,0.25); border-radius: var(--radius-md);
+  color: var(--text); font-size: 0.9rem; font-weight: 500; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+  transition: all var(--transition);
+}
+.nudge-btn:hover {
+  background: linear-gradient(135deg, rgba(129,140,248,0.18), rgba(192,132,252,0.18));
+  transform: translateY(-2px); box-shadow: 0 6px 20px rgba(129,140,248,0.15);
+}
+.nudge-result {
+  text-align: center; font-size: 1.05rem; font-weight: 600;
+  color: var(--accent-2); padding: 0.5rem; min-height: 2rem;
+}
+
+/* ── Quote card ── */
+.quote-card {
+  background: linear-gradient(135deg, rgba(28,24,56,0.9), rgba(15,20,32,0.9));
+  border: 1px solid rgba(129,140,248,0.2); border-radius: var(--radius-lg);
+  padding: 1.5rem; display: flex; flex-direction: column; gap: 0.75rem;
+  position: relative; overflow: hidden;
+}
+.quote-card::before {
+  content: '"'; position: absolute; top: -0.75rem; left: 1rem;
+  font-size: 6rem; color: rgba(129,140,248,0.07);
+  font-family: Georgia, serif; line-height: 1; pointer-events: none;
+}
+.quote-text { font-size: 0.92rem; color: var(--text); line-height: 1.7; font-style: italic; }
+.quote-author { font-size: 0.75rem; color: var(--text-dim); }
+.quote-footer { display: flex; justify-content: space-between; align-items: center; }
+.quote-refresh {
+  background: none; border: none; color: var(--text-dim); cursor: pointer;
+  font-size: 0.78rem; padding: 0; transition: color var(--transition), transform 0.4s ease;
+}
+.quote-refresh:hover { color: var(--accent); transform: rotate(180deg); }
+
+/* ── Decision type badge ── */
+.decision-type-badge {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  background: rgba(192,132,252,0.1); border: 1px solid rgba(192,132,252,0.25);
+  border-radius: 20px; padding: 0.3rem 0.9rem;
+  font-size: 0.78rem; color: var(--accent-2); font-weight: 600;
+  margin: 0 auto; animation: popIn 0.4s ease;
+}
+
+/* ── Bookmark ── */
+.bookmark-btn {
+  background: none; border: none; cursor: pointer; font-size: 1.2rem;
+  color: var(--text-dim); transition: color var(--transition), transform var(--transition);
+  padding: 0.25rem;
+}
+.bookmark-btn:hover { transform: scale(1.2); }
+.bookmark-btn.saved { color: var(--warning); animation: popIn 0.3s ease; }
+
+/* ── Favorites panel ── */
+.favorites-panel {
+  background: var(--bg-glass); backdrop-filter: blur(12px);
+  border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 1.25rem; display: flex; flex-direction: column; gap: 0.85rem;
+}
+.favorites-panel h3 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); }
+.fav-empty { font-size: 0.85rem; color: var(--text-dim); }
+.fav-item {
+  background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 0.7rem 0.9rem;
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem;
+  transition: border-color var(--transition);
+}
+.fav-item:hover { border-color: var(--border-hover); }
+.fav-text { font-size: 0.82rem; color: var(--text-muted); flex: 1; }
+.fav-winner { font-size: 0.8rem; color: var(--accent-2); font-weight: 600; white-space: nowrap; }
+.fav-remove {
+  background: none; border: none; color: var(--text-dim); cursor: pointer;
+  font-size: 0.85rem; padding: 0; transition: color var(--transition);
+}
+.fav-remove:hover { color: var(--error); }
+
+/* ── Focus mode ── */
+body.focus-mode .profile-bar,
+body.focus-mode .mood-bar,
+body.focus-mode .overthink-meter,
+body.focus-mode .nudge-section,
+body.focus-mode .quote-card,
+body.focus-mode .recent-panel,
+body.focus-mode .favorites-panel,
+body.focus-mode .feedback-row { display: none !important; }
+body.focus-mode .app-container { max-width: 520px; }
+
+.focus-toggle {
+  background: none; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  color: var(--text-dim); padding: 0.35rem 0.75rem; font-size: 0.78rem; cursor: pointer;
+  transition: all var(--transition);
+}
+.focus-toggle:hover { border-color: var(--accent); color: var(--text); }
+body.focus-mode .focus-toggle { border-color: var(--accent); color: var(--accent); }
+
+/* ── Feedback row ── */
+.feedback-row {
+  display: flex; align-items: center; justify-content: center;
+  gap: 0.75rem; padding: 0.5rem 0;
+}
+.feedback-row span { font-size: 0.8rem; color: var(--text-dim); }
+.feedback-btn {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 0.4rem 0.9rem;
+  font-size: 1rem; cursor: pointer;
+  transition: all var(--transition);
+}
+.feedback-btn:hover { border-color: var(--accent); transform: scale(1.1); }
+.feedback-btn.active-up   { border-color: var(--success); background: rgba(52,211,153,0.1); }
+.feedback-btn.active-down { border-color: var(--error);   background: rgba(248,113,113,0.1); }
+.feedback-btn:disabled { opacity: 0.5; cursor: default; transform: none; }
+
+/* ── Recent panel ── */
+.recent-panel {
+  background: var(--bg-glass); backdrop-filter: blur(12px);
+  border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 1.25rem; display: flex; flex-direction: column; gap: 0.85rem;
+}
+.recent-panel h3 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); }
+.recent-empty { font-size: 0.85rem; color: var(--text-dim); }
+.recent-item {
+  background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 0.7rem 0.9rem;
+  display: flex; flex-direction: column; gap: 0.3rem;
+  transition: border-color var(--transition);
+}
+.recent-item:hover { border-color: var(--border-hover); }
+.recent-options { font-size: 0.82rem; color: var(--text-muted); }
+.recent-options span { color: var(--text); font-weight: 500; }
+.recent-meta { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.recent-winner { font-size: 0.8rem; color: var(--accent-2); font-weight: 600; }
+.recent-mode {
+  font-size: 0.72rem; color: var(--text-dim);
+  background: rgba(129,140,248,0.08); border-radius: 4px; padding: 0.1rem 0.45rem;
+}
+
+/* ── Personality grid ── */
+.personality-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.personality-option {
+  background: var(--bg-input); border: 2px solid var(--border);
+  border-radius: var(--radius-md); padding: 0.8rem 0.9rem;
+  cursor: pointer; display: flex; flex-direction: column; gap: 0.2rem;
+  transition: all var(--transition);
+  -webkit-tap-highlight-color: transparent; user-select: none;
+}
+@media (hover: hover) {
+  .personality-option:hover {
+    border-color: var(--accent); background: rgba(129,140,248,0.06);
+    transform: translateY(-3px); box-shadow: 0 6px 20px rgba(129,140,248,0.15);
+  }
+}
+.personality-option.selected {
+  border-color: var(--accent); background: rgba(129,140,248,0.1);
+  box-shadow: 0 0 0 3px rgba(129,140,248,0.2), 0 4px 16px rgba(129,140,248,0.1);
+  transform: translateY(-2px);
+}
+.personality-option:active { transform: translateY(0); box-shadow: none; }
+.personality-option .p-emoji { font-size: 1.3rem; }
+.personality-option .p-name  { font-size: 0.88rem; font-weight: 600; color: var(--text); }
+.personality-option .p-desc  { font-size: 0.7rem; color: var(--text-dim); transition: color var(--transition); }
+.personality-option.selected .p-name { color: #c4b5fd; }
+.personality-option.selected .p-desc { color: var(--accent); }
+
+/* ── Quiz options ── */
+.quiz-question { display: flex; flex-direction: column; gap: 0.75rem; }
+.quiz-question p { font-size: 0.92rem; color: var(--text); font-weight: 500; line-height: 1.5; }
+.quiz-options { display: flex; flex-direction: column; gap: 0.45rem; }
+.quiz-option {
+  background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 0.7rem 0.95rem;
+  cursor: pointer; font-size: 0.85rem; color: var(--text-muted);
+  transition: all var(--transition); text-align: left;
+}
+.quiz-option:hover   { border-color: var(--accent); color: var(--text); transform: translateX(3px); }
+.quiz-option.selected { border-color: var(--accent); background: rgba(129,140,248,0.1); color: var(--text); }
+
+/* ── Trait preview ── */
+.quiz-result-preview {
+  background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 0.85rem 1rem;
+  font-size: 0.8rem; color: var(--text-dim);
+  display: flex; flex-direction: column; gap: 0.4rem;
+}
+.trait-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.trait-bar-wrap { flex: 1; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.trait-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  border-radius: 3px; transition: width 0.5s ease;
+}
+
+/* ── Step indicator ── */
+.step-indicator { display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.step-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--border);
+  transition: all var(--transition);
+}
+.step-dot.active { background: var(--accent); transform: scale(1.4); box-shadow: 0 0 8px rgba(129,140,248,0.5); }
+.step-dot.done   { background: var(--success); }
+.step-label { font-size: 0.72rem; color: var(--text-dim); text-align: center; text-transform: uppercase; letter-spacing: 0.06em; }
+.step { display: none; flex-direction: column; gap: 1.4rem; }
+.step.active { display: flex; animation: fadeIn 0.25s ease; }
+
+/* ── Thinking loader ── */
+.thinking {
+  display: none; flex-direction: column; align-items: center;
+  gap: 0.75rem; padding: 1.5rem; color: var(--text-dim); font-size: 0.9rem;
+}
+.thinking.visible { display: flex; }
+.thinking-dots span {
+  display: inline-block; width: 7px; height: 7px;
+  background: var(--accent); border-radius: 50%; margin: 0 2px;
+  animation: bounce 1.2s infinite ease-in-out;
+}
+.thinking-dots span:nth-child(2) { animation-delay: 0.2s; background: var(--accent-2); }
+.thinking-dots span:nth-child(3) { animation-delay: 0.4s; background: var(--accent-3); }
+
+/* ── Strength badges ── */
+.strength-badge {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  border-radius: 20px; padding: 0.3rem 0.9rem;
+  font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em;
+}
+.strength-badge.strong   { background: rgba(52,211,153,0.1);  color: var(--success); border: 1px solid rgba(52,211,153,0.25); }
+.strength-badge.moderate { background: rgba(251,191,36,0.1);  color: var(--warning); border: 1px solid rgba(251,191,36,0.25); }
+.strength-badge.weak     { background: rgba(129,140,248,0.1); color: var(--accent);  border: 1px solid rgba(129,140,248,0.25); }
+
+/* ── Typing cursor ── */
+.typing-cursor {
+  display: inline-block; width: 2px; height: 1em;
+  background: var(--text-muted); margin-left: 2px;
+  vertical-align: text-bottom; animation: blink 0.8s step-end infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ── Scroll reveal ── */
+.reveal {
+  opacity: 0; transform: translateY(24px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.reveal.visible { opacity: 1; transform: translateY(0); }

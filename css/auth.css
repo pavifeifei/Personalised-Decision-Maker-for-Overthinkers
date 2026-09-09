@@ -1,0 +1,150 @@
+/* ── Auth pages ─────────────────────────────────────────────────────────────── */
+
+.auth-page {
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 2rem 1rem;
+  gap: 1.5rem;
+  position: relative;
+}
+
+/* Animated blobs */
+.auth-page::after {
+  content: '';
+  position: fixed; inset: 0; z-index: -1;
+  background:
+    radial-gradient(circle 400px at 10% 20%, rgba(99,102,241,0.08) 0%, transparent 60%),
+    radial-gradient(circle 300px at 90% 80%, rgba(192,132,252,0.07) 0%, transparent 55%);
+  pointer-events: none;
+}
+
+/* ── Logo ── */
+.auth-logo {
+  text-align: center;
+  animation: fadeIn 0.4s ease both;
+}
+.auth-logo .logo-title {
+  font-size: 2rem; font-weight: 900; letter-spacing: -0.03em;
+  background: linear-gradient(135deg, #a5b4fc, #c084fc, #f472b6);
+  background-size: 200% auto;
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  animation: gradientShift 4s ease infinite;
+}
+.auth-logo .logo-tag {
+  font-size: 0.82rem; color: var(--text-dim); margin-top: 0.2rem;
+}
+
+/* ── Auth card ── */
+.auth-card {
+  width: 100%; max-width: 420px;
+  background: var(--bg-glass);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 2.25rem;
+  display: flex; flex-direction: column; gap: 1.4rem;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.4), 0 1px 0 rgba(255,255,255,0.05) inset;
+  animation: fadeInScale 0.4s ease both;
+}
+
+.auth-card h2 {
+  font-size: 1.4rem; font-weight: 800; color: var(--text);
+  text-align: center; letter-spacing: -0.02em;
+}
+.auth-card .auth-sub {
+  font-size: 0.85rem; color: var(--text-dim);
+  text-align: center; margin-top: -0.75rem;
+}
+
+/* ── Password field ── */
+.password-wrap { position: relative; }
+.password-wrap input { padding-right: 3rem; }
+.pw-toggle {
+  position: absolute; right: 0.9rem; top: 50%;
+  transform: translateY(-50%);
+  background: none; border: none; cursor: pointer;
+  color: var(--text-dim); font-size: 1rem; padding: 0; line-height: 1;
+  transition: color var(--transition);
+}
+.pw-toggle:hover { color: var(--accent); }
+
+/* ── Strength indicator ── */
+.strength-wrap { margin-top: 0.4rem; }
+.strength-track {
+  height: 4px; background: var(--border); border-radius: 2px; overflow: hidden;
+}
+.strength-fill {
+  height: 100%; border-radius: 2px; width: 0%;
+  transition: width 0.4s ease, background 0.4s ease;
+}
+.strength-label {
+  font-size: 0.72rem; font-weight: 600; margin-top: 0.3rem;
+}
+.strength-weak   .strength-fill { width: 33%; background: var(--error); }
+.strength-medium .strength-fill { width: 66%; background: var(--warning); }
+.strength-strong .strength-fill { width: 100%; background: var(--success); }
+.strength-weak   .strength-label { color: var(--error); }
+.strength-medium .strength-label { color: var(--warning); }
+.strength-strong .strength-label { color: var(--success); }
+
+/* ── Requirements ── */
+.pw-reqs {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 0.3rem 0.75rem; font-size: 0.76rem;
+}
+.pw-req {
+  display: flex; align-items: center; gap: 0.35rem;
+  color: var(--text-dim); transition: color var(--transition);
+}
+.pw-req::before { content: '○'; font-size: 0.6rem; flex-shrink: 0; }
+.pw-req.met { color: var(--success); }
+.pw-req.met::before { content: '✓'; }
+
+/* ── Remember me / forgot ── */
+.auth-row {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 0.82rem;
+}
+.checkbox-label {
+  display: flex; align-items: center; gap: 0.5rem;
+  color: var(--text-muted); cursor: pointer;
+}
+.checkbox-label input[type="checkbox"] {
+  width: 16px; height: 16px; accent-color: var(--accent);
+  cursor: pointer;
+}
+.forgot-link {
+  color: var(--accent); text-decoration: none; font-size: 0.82rem;
+  transition: color var(--transition);
+}
+.forgot-link:hover { color: var(--accent-2); text-decoration: underline; }
+
+/* ── Auth footer ── */
+.auth-footer {
+  text-align: center; font-size: 0.85rem; color: var(--text-dim);
+}
+.auth-footer a {
+  color: var(--accent); text-decoration: none; font-weight: 600;
+  transition: color var(--transition);
+}
+.auth-footer a:hover { color: var(--accent-2); }
+
+/* ── Reset sent state ── */
+.reset-sent {
+  text-align: center; display: flex; flex-direction: column;
+  align-items: center; gap: 0.85rem; padding: 0.5rem 0;
+  animation: fadeIn 0.3s ease;
+}
+.reset-icon { font-size: 3rem; animation: popIn 0.5s ease; }
+.reset-sent h3 { font-size: 1.1rem; font-weight: 700; color: var(--text); }
+.reset-sent p  { font-size: 0.85rem; color: var(--text-dim); line-height: 1.6; max-width: 300px; }
+
+/* ── Page transition ── */
+.auth-card.slide-out {
+  animation: slideOut 0.25s ease forwards;
+}
+@keyframes slideOut {
+  to { opacity: 0; transform: translateX(-20px); }
+}
